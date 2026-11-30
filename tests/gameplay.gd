@@ -15,6 +15,7 @@ func prepare(seed_value: int, matched: bool) -> void:
 	check(GameState.plant(0, "moss"), "Planting moss should succeed")
 
 func _ready() -> void:
+	_test_signal_cycle()
 	# Find a deterministic RNG draw that distinguishes 35% from 85% growth.
 	var probe := RandomNumberGenerator.new()
 	var seed_value: int = -1
@@ -86,6 +87,36 @@ func _ready() -> void:
 	if failures == 0:
 		print("Gameplay regression tests passed")
 	get_tree().quit(0 if failures == 0 else 1)
+
+func _test_signal_cycle() -> void:
+	GameState.rng_seed = 17
+	GameState.rng.seed = 8675309
+	GameState.tick = 0
+	var rng_state := GameState.rng.state
+	var first := GameState.current_signal()
+	var cycle: Array[Dictionary] = [first]
+	for _index in range(1, GameState.SIGNAL_CYCLE.size()):
+		GameState.tick += 1
+		cycle.append(GameState.current_signal())
+	check(GameState.rng.state == rng_state, "Signal forecasts do not consume gameplay RNG")
+	check(cycle.size() == 12 and cycle.count(first) == 1, "Broadcast pattern has twelve distinct beats")
+	for axis in ["frequency", "amplitude", "phase"]:
+		var values: Array[int] = []
+		for broadcast in cycle:
+			if not values.has(int(broadcast[axis])):
+				values.append(int(broadcast[axis]))
+		check(values.size() == GameState.ANTENNA_MAX + 1, "%s visits every dial setting" % axis)
+	var unique_signals: Array[Dictionary] = []
+	for broadcast in cycle:
+		if not unique_signals.has(broadcast):
+			unique_signals.append(broadcast)
+	check(unique_signals.size() == GameState.SIGNAL_CYCLE.size(), "Every broadcast beat has a distinct signal")
+	check(cycle[0] != cycle[4], "Broadcast extends beyond the old four-turn cycle")
+	GameState.tick = 12
+	check(GameState.current_signal() == first, "Broadcast repeats deterministically after twelve turns")
+	GameState.rng_seed = 18
+	GameState.tick = 0
+	check(GameState.current_signal() != first, "Save seed selects a reproducible cycle offset")
 
 func _test_hybrids() -> void:
 	var defs := preload("res://data/plants.gd")

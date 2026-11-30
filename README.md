@@ -2,6 +2,8 @@
 
 A cozy, offline garden puzzle game about growing plants guided by signals from a dying satellite. Tune your antenna, advance time, harvest plants and spend fragments to unlock new seeds.
 
+The satellite follows a seeded 12-turn broadcast cycle. Its frequency, amplitude and phase each visit all four dial settings; the pattern can be checked before advancing time and does not consume growth or breeding randomness.
+
 ## Hybrid breeding
 
 Harvest a mature base plant beside another mature base plant for a 25% chance to discover one new hybrid. The six hybrids can be planted like ordinary seeds and are recorded in the journal. Only horizontal and vertical neighbors count; normal harvest rewards are retained.
