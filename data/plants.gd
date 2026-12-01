@@ -12,12 +12,12 @@ const HYBRID_TABLE := {
 	"lily:orchid": "moonflower"
 }
 const HYBRIDS := {
-	"mist": {"id": "mist", "name": "Mist", "color": Color("#91cfc0"), "reward": 5, "parents": ["fern", "moss"]},
-	"dewbell": {"id": "dewbell", "name": "Dewbell", "color": Color("#b5dfae"), "reward": 6, "parents": ["lily", "moss"]},
-	"voidmoss": {"id": "voidmoss", "name": "Voidmoss", "color": Color("#9479cc"), "reward": 9, "parents": ["moss", "orchid"]},
-	"fernlily": {"id": "fernlily", "name": "Fernlily", "color": Color("#d0e8b3"), "reward": 8, "parents": ["fern", "lily"]},
-	"thornfern": {"id": "thornfern", "name": "Thornfern", "color": Color("#dc9fbc"), "reward": 11, "parents": ["fern", "orchid"]},
-	"moonflower": {"id": "moonflower", "name": "Moonflower", "color": Color("#e4d5ff"), "reward": 12, "parents": ["lily", "orchid"]}
+	"mist": {"id": "mist", "name": "Mist", "color": Color("#91cfc0"), "reward": 5, "signal": {"frequency": 0, "amplitude": 1, "phase": 1}, "parents": ["fern", "moss"]},
+	"dewbell": {"id": "dewbell", "name": "Dewbell", "color": Color("#b5dfae"), "reward": 6, "signal": {"frequency": 1, "amplitude": 0, "phase": 2}, "parents": ["lily", "moss"]},
+	"voidmoss": {"id": "voidmoss", "name": "Voidmoss", "color": Color("#9479cc"), "reward": 9, "signal": {"frequency": 0, "amplitude": 3, "phase": 2}, "parents": ["moss", "orchid"]},
+	"fernlily": {"id": "fernlily", "name": "Fernlily", "color": Color("#d0e8b3"), "reward": 8, "signal": {"frequency": 2, "amplitude": 1, "phase": 1}, "parents": ["fern", "lily"]},
+	"thornfern": {"id": "thornfern", "name": "Thornfern", "color": Color("#dc9fbc"), "reward": 11, "signal": {"frequency": 3, "amplitude": 2, "phase": 1}, "parents": ["fern", "orchid"]},
+	"moonflower": {"id": "moonflower", "name": "Moonflower", "color": Color("#e4d5ff"), "reward": 12, "signal": {"frequency": 2, "amplitude": 3, "phase": 3}, "parents": ["lily", "orchid"]}
 }
 
 static func hybrid_of(a: String, b: String) -> String:
@@ -47,3 +47,12 @@ static func color_of(id: String) -> Color:
 
 static func reward_of(id: String) -> int:
 	return int(get_plant(id).get("reward", 1))
+
+static func preferred_signal(id: String) -> Dictionary:
+	return get_plant(id).get("signal", {})
+
+static func affinity_label(id: String) -> String:
+	var signal: Dictionary = preferred_signal(id)
+	if signal.is_empty():
+		return "No preference"
+	return "F:%d A:%d P:%d" % [signal["frequency"], signal["amplitude"], signal["phase"]]

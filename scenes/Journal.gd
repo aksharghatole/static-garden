@@ -20,6 +20,7 @@ func entry(pid: String, discovered: bool, hint: String = "") -> void:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if discovered:
 		label.text = "%s · %d fragments%s" % [PLANT_DEFS.display_name(pid), PLANT_DEFS.reward_of(pid), hint]
+		label.text += "\nPreferred tuning: %s" % PLANT_DEFS.affinity_label(pid)
 		label.modulate = PLANT_DEFS.color_of(pid).lightened(0.22)
 	else:
 		label.text = "Undiscovered%s" % hint

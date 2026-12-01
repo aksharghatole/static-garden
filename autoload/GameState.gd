@@ -53,11 +53,17 @@ func signal_at_tick(signal_tick: int) -> Dictionary:
 	var broadcast: Vector3i = SIGNAL_CYCLE[posmod(signal_tick + offset, SIGNAL_CYCLE.size())]
 	return {"frequency": broadcast.x, "amplitude": broadcast.y, "phase": broadcast.z}
 
-func current_growth_chance() -> float:
-	return 0.35 + 0.5 * signal_match_strength()
+func current_growth_chance(plant_id: String) -> float:
+	return growth_chance_for(plant_id, signal_match_strength())
+
+func growth_chance_for(plant_id: String, broadcast_match: float) -> float:
+	var affinity := tuning_match(PLANT_DEFS.preferred_signal(plant_id))
+	return 0.35 + 0.20 * broadcast_match + 0.30 * affinity
 
 func signal_match_strength() -> float:
-	var target := current_signal()
+	return tuning_match(current_signal())
+
+func tuning_match(target: Dictionary) -> float:
 	var total := 0
 	var max_total := 0
 	for axis in target.keys():
@@ -99,7 +105,7 @@ func plant(plot_index: int, plant_id: String) -> bool:
 
 func advance_tick() -> void:
 	# Resolve growth against the signal currently shown to the player.
-	var growth_chance := current_growth_chance()
+	var broadcast_match := signal_match_strength()
 	tick += 1
 	for i in plots.size():
 		var p: Dictionary = plots[i]
@@ -107,6 +113,7 @@ func advance_tick() -> void:
 			continue
 		if p["stage"] >= 2:
 			continue
+		var growth_chance := growth_chance_for(p["plant_id"], broadcast_match)
 		if rng.randf() > growth_chance:
 			continue
 		p["ticks"] += 1
