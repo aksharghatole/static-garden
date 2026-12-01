@@ -1,6 +1,7 @@
 extends Control
 
 const PLANT_DEFS := preload("res://data/plants.gd")
+const RESEARCH := preload("res://data/Research.gd")
 
 @onready var list: VBoxContainer = $Root/Scroll/List
 @onready var back_button: Button = $Root/TopBar/BackButton
@@ -40,6 +41,21 @@ func _populate() -> void:
 	instruction.text = "Harvest adjacent mature base plants for a 25% chance of discovering a new hybrid. Diagonal plots do not count."
 	instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(instruction)
+	_populate_research()
+
+func _populate_research() -> void:
+	heading("Observatory archive · %d / %d" % [GameState.research_unlocked.size(), RESEARCH.IDS.size()])
+	for id in RESEARCH.IDS:
+		var record: Dictionary = RESEARCH.RECORDS[id]
+		var label := Label.new()
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if GameState.research_unlocked.has(id):
+			label.text = "%s\n%s" % [record.title, record.message]
+			label.modulate = Color("#d5e5b5")
+		else:
+			label.text = "Transmission locked\n%s" % record.hint
+			label.modulate = Color("#a1b7aa")
+		list.add_child(label)
 
 func _on_back() -> void:
 	SceneRouter.go_to(SceneRouter.MENU, true)

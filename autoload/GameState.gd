@@ -1,6 +1,7 @@
 extends Node
 
 const PLANT_DEFS := preload("res://data/plants.gd")
+const RESEARCH := preload("res://data/Research.gd")
 const PLOT_COUNT := 6
 const PLOT_COLUMNS := 3
 const HYBRID_CHANCE := 0.25
@@ -22,6 +23,7 @@ var plots: Array = []
 var unlocked_plants: Array = []
 var unlocked_hybrids: Array = []
 var log_history: Array = []
+var research_unlocked: Array = []
 
 func _ready() -> void:
 	new_game()
@@ -37,6 +39,7 @@ func new_game() -> void:
 		plots.append({"plant_id": "", "stage": 0, "ticks": 0})
 	unlocked_plants = ["moss", "fern"]
 	unlocked_hybrids = []
+	research_unlocked = []
 	log_history.clear()
 	add_log("Signal acquired.")
 	SignalBus.game_reset.emit()
@@ -106,6 +109,7 @@ func plant(plot_index: int, plant_id: String) -> bool:
 func advance_tick() -> void:
 	# Resolve growth against the signal currently shown to the player.
 	var broadcast_match := signal_match_strength()
+	var grew := false
 	tick += 1
 	for i in plots.size():
 		var p: Dictionary = plots[i]
@@ -116,10 +120,13 @@ func advance_tick() -> void:
 		var growth_chance := growth_chance_for(p["plant_id"], broadcast_match)
 		if rng.randf() > growth_chance:
 			continue
+		grew = true
 		p["ticks"] += 1
 		if p["ticks"] >= TICKS_PER_STAGE:
 			p["ticks"] = 0
 			p["stage"] += 1
+	if grew and is_equal_approx(broadcast_match, 1.0):
+		unlock_research("first_lock")
 	SignalBus.tick_advanced.emit(tick)
 	SignalBus.model_changed.emit()
 
@@ -167,6 +174,7 @@ func harvest(plot_index: int) -> void:
 	var def: Dictionary = PLANT_DEFS.get_plant(p["plant_id"])
 	var reward: int = int(def.get("reward", 1))
 	fragments += reward
+	unlock_research("first_harvest")
 	SignalBus.plant_harvested.emit(plot_index, p["plant_id"], reward)
 	SignalBus.fragments_changed.emit(fragments)
 	add_log("%s harvested. +%d fragments." % [def.get("name", p["plant_id"]), reward])
@@ -178,12 +186,14 @@ func harvest(plot_index: int) -> void:
 		SignalBus.hybrid_discovered.emit(hybrid)
 		if not unlocked_plants.has(hybrid):
 			unlocked_plants.append(hybrid)
+		update_collection_research()
 		add_log("Hybrid discovered: %s! Seed unlocked. +%d fragments." % [PLANT_DEFS.display_name(hybrid), reward])
 	SignalBus.model_changed.emit()
 
 func unlock_plant(plant_id: String) -> void:
 	if not unlocked_plants.has(plant_id):
 		unlocked_plants.append(plant_id)
+		update_collection_research()
 		SignalBus.model_changed.emit()
 
 func try_unlock_with_fragments() -> bool:
@@ -199,6 +209,26 @@ func try_unlock_with_fragments() -> bool:
 			return true
 	return false
 
+func unlock_research(id: String, announce: bool = true) -> void:
+	if not RESEARCH.IDS.has(id) or research_unlocked.has(id):
+		return
+	research_unlocked.append(id)
+	if announce:
+		add_log("Research recovered. Read the observatory journal.")
+
+func update_collection_research(announce: bool = true) -> void:
+	var all_base := true
+	for pid in PLANT_DEFS.ALL_IDS:
+		if not unlocked_plants.has(pid):
+			all_base = false
+	if all_base:
+		unlock_research("base_collection", announce)
+	if not unlocked_hybrids.is_empty():
+		unlock_research("first_harvest", announce)
+		unlock_research("first_hybrid", announce)
+	if unlocked_hybrids.size() == PLANT_DEFS.HYBRID_IDS.size():
+		unlock_research("full_collection", announce)
+
 func add_log(msg: String) -> void:
 	log_history.push_front(msg)
 	if log_history.size() > 20:
@@ -207,7 +237,8 @@ func add_log(msg: String) -> void:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": 1,
+		"version": 2,
+		"research_unlocked": research_unlocked.duplicate(),
 		"rng_seed": rng_seed,
 		# JSON numbers may lose 64-bit precision; preserve RNG state as text.
 		"rng_state": str(rng.state),
@@ -240,5 +271,8 @@ func from_dict(d: Dictionary) -> void:
 	unlocked_plants = d.get("unlocked_plants", ["moss", "fern"])
 	unlocked_hybrids = d.get("unlocked_hybrids", [])
 	log_history = d.get("log_history", [])
+	research_unlocked = d.get("research_unlocked", []).duplicate()
+	# Infer only milestones supported by existing collection data in older saves.
+	update_collection_research(false)
 	SignalBus.game_loaded.emit()
 	SignalBus.model_changed.emit()

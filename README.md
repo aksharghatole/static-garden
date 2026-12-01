@@ -8,6 +8,10 @@ The satellite follows a seeded 12-turn broadcast cycle. Its frequency, amplitude
 
 Harvest a mature base plant beside another mature base plant for a 25% chance to discover one new hybrid. The six hybrids can be planted like ordinary seeds and are recorded in the journal. Only horizontal and vertical neighbors count; normal harvest rewards are retained.
 
+## Observatory archive
+
+Five optional research milestones reveal original satellite transmissions in the journal: successful growth with a perfectly matched broadcast, a first harvest, the four base species, a first hybrid and the complete hybrid collection. No extra currency or timers are required. Save format v2 stores unlocked records; v1 saves retain their existing garden and RNG, and receive credit for milestones demonstrated by their collection. Past tuning cannot be inferred.
+
 ## Save recovery
 
 Progress is validated before loading and writing. A same-directory temporary save is promoted by rename; the previous valid primary is retained as a backup. If the primary is invalid, the game attempts to recover a complete temporary file or backup. Unrecoverable or newer-version saves are protected from automatic overwrite; Settings offers an explicitly confirmed reset. Backups remain local to this installation, not cloud backups.

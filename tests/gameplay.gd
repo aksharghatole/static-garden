@@ -86,6 +86,7 @@ func _ready() -> void:
 	await _test_hybrid_art()
 	_test_audio()
 	_test_save_recovery()
+	_test_research()
 	if failures == 0:
 		print("Gameplay regression tests passed")
 	get_tree().quit(0 if failures == 0 else 1)
@@ -248,11 +249,11 @@ func _test_save_recovery() -> void:
 	check(SaveManager.load_game(), "Recover complete temporary save")
 	check(GameState.fragments == 73, "Temporary progress retained")
 	var future := GameState.to_dict()
-	future.version = 2
+	future.version = 3
 	check(SaveManager._write(SaveManager.SAVE_PATH, JSON.stringify(future)), "Prepare newer version save")
 	check(not SaveManager.load_game() and SaveManager.writes_blocked, "Protect newer version save")
 	check(not SaveManager.save_now(), "Refuse to overwrite newer version")
-	check(SaveManager._read(SaveManager.SAVE_PATH).version == 2, "Newer version retained")
+	check(SaveManager._read(SaveManager.SAVE_PATH).version == 3, "Newer version retained")
 	SaveManager.reset_game()
 	check(not SaveManager.writes_blocked and GameState.fragments == 0, "Explicit reset re-enables saving")
 	check(not FileAccess.file_exists(SaveManager.BAK_PATH), "Reset removes backup")
@@ -297,3 +298,60 @@ func _test_species_affinities() -> void:
 	check(GameState.current_growth_chance("moss") > GameState.current_growth_chance("orchid"), "Low tuning favors moss")
 	GameState.antenna = {"frequency": 3, "amplitude": 3, "phase": 3}
 	check(GameState.current_growth_chance("orchid") > GameState.current_growth_chance("moss"), "High tuning favors orchid")
+
+func _test_research() -> void:
+	var schema := preload("res://data/SaveSchema.gd")
+	SaveManager.reset_game()
+	GameState.rng_seed = 0
+	GameState.antenna = {"frequency": 0, "amplitude": 0, "phase": 0}
+	GameState.advance_tick()
+	check(not GameState.research_unlocked.has("first_lock"), "Empty garden cannot unlock growth research")
+	GameState.tick = 0
+	GameState.plant(0, "moss")
+	var probe := RandomNumberGenerator.new()
+	for candidate in range(1000):
+		probe.seed = candidate
+		if probe.randf() <= GameState.current_growth_chance("moss"):
+			GameState.rng.seed = candidate
+			break
+	GameState.advance_tick()
+	check(GameState.research_unlocked.has("first_lock"), "Matched successful growth unlocks research")
+	GameState.unlock_research("first_lock")
+	check(GameState.research_unlocked.count("first_lock") == 1, "Research cannot unlock twice")
+	GameState.plots[0]["stage"] = 2
+	GameState.plots[0]["ticks"] = 0
+	GameState.harvest(0)
+	check(GameState.research_unlocked.has("first_harvest"), "Harvest unlocks archive record")
+	GameState.unlock_plant("lily")
+	GameState.unlock_plant("orchid")
+	check(GameState.research_unlocked.has("base_collection"), "Base collection unlocks record")
+	var legacy := GameState.to_dict()
+	legacy.version = 1
+	legacy.erase("research_unlocked")
+	legacy.unlocked_plants.append("mist")
+	legacy.unlocked_hybrids.append("mist")
+	check(schema.valid(legacy), "Legacy schema remains readable")
+	var old_rng := GameState.rng.state
+	GameState.from_dict(legacy)
+	check(GameState.research_unlocked.has("base_collection") and GameState.research_unlocked.has("first_hybrid") and GameState.research_unlocked.has("first_harvest"), "Migration credits provable milestones")
+	check(not GameState.research_unlocked.has("first_lock"), "Migration does not invent past tuning")
+	check(GameState.rng.state == old_rng, "Migration preserves RNG")
+	var bad := GameState.to_dict()
+	bad.research_unlocked.append("unknown")
+	check(not schema.valid(bad), "Unknown research ID rejected")
+	bad = GameState.to_dict()
+	bad.erase("research_unlocked")
+	check(not schema.valid(bad), "V2 requires research field")
+	check(SaveManager.save_now(), "Save migrated archive")
+	var saved_research := GameState.research_unlocked.duplicate()
+	GameState.new_game()
+	check(SaveManager.load_game(), "Load research save")
+	check(GameState.research_unlocked == saved_research, "Research survives disk round trip")
+	var journal = preload("res://scenes/Journal.tscn").instantiate()
+	add_child(journal)
+	var found := false
+	for child in journal.get_node("Root/Scroll/List").get_children():
+		if child is Label and child.text.begins_with("04 / Something new"):
+			found = true
+	check(found, "Unlocked narrative appears in journal")
+	journal.queue_free()
