@@ -53,6 +53,9 @@ func signal_at_tick(signal_tick: int) -> Dictionary:
 	var broadcast: Vector3i = SIGNAL_CYCLE[posmod(signal_tick + offset, SIGNAL_CYCLE.size())]
 	return {"frequency": broadcast.x, "amplitude": broadcast.y, "phase": broadcast.z}
 
+func current_growth_chance() -> float:
+	return 0.35 + 0.5 * signal_match_strength()
+
 func signal_match_strength() -> float:
 	var target := current_signal()
 	var total := 0
@@ -96,7 +99,7 @@ func plant(plot_index: int, plant_id: String) -> bool:
 
 func advance_tick() -> void:
 	# Resolve growth against the signal currently shown to the player.
-	var growth_chance := 0.35 + 0.5 * signal_match_strength()
+	var growth_chance := current_growth_chance()
 	tick += 1
 	for i in plots.size():
 		var p: Dictionary = plots[i]

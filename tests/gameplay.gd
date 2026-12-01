@@ -16,6 +16,7 @@ func prepare(seed_value: int, matched: bool) -> void:
 
 func _ready() -> void:
 	_test_signal_cycle()
+	_test_growth_probability_preview()
 	# Find a deterministic RNG draw that distinguishes 35% from 85% growth.
 	var probe := RandomNumberGenerator.new()
 	var seed_value: int = -1
@@ -87,6 +88,21 @@ func _ready() -> void:
 	if failures == 0:
 		print("Gameplay regression tests passed")
 	get_tree().quit(0 if failures == 0 else 1)
+
+func _test_growth_probability_preview() -> void:
+	GameState.new_game()
+	GameState.rng_seed = 0
+	GameState.tick = 0
+	GameState.antenna = {"frequency": 0, "amplitude": 0, "phase": 0}
+	check(is_equal_approx(GameState.current_growth_chance(), 0.85), "Matched signal shows 85% growth chance")
+	GameState.antenna = {"frequency": 3, "amplitude": 3, "phase": 3}
+	check(is_equal_approx(GameState.current_growth_chance(), 0.35), "Mismatched signal retains 35% baseline chance")
+	var garden = preload("res://scenes/Garden.tscn").instantiate()
+	add_child(garden)
+	var growth_label: Label = garden.signal_panel.get_node("VBox/Growth")
+	var expected := int(round(GameState.current_growth_chance() * 100.0))
+	check(growth_label.text == "Growth this tick: %d%%" % expected, "Signal panel matches the actual current-tick growth rule")
+	garden.queue_free()
 
 func _test_signal_cycle() -> void:
 	GameState.rng_seed = 17
