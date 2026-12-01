@@ -6,6 +6,12 @@ const PLOT_COLUMNS := 3
 const HYBRID_CHANCE := 0.25
 const ANTENNA_MAX := 3
 const TICKS_PER_STAGE := 3
+# A deliberate 12-turn broadcast gives the player more than one short dial pattern to learn.
+const SIGNAL_CYCLE := [
+	Vector3i(0, 0, 0), Vector3i(1, 2, 3), Vector3i(2, 1, 0), Vector3i(3, 3, 2),
+	Vector3i(1, 0, 2), Vector3i(0, 3, 1), Vector3i(2, 2, 3), Vector3i(3, 1, 1),
+	Vector3i(0, 2, 2), Vector3i(2, 0, 1), Vector3i(3, 2, 0), Vector3i(1, 3, 3),
+]
 
 var rng_seed: int = 0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -37,11 +43,9 @@ func new_game() -> void:
 	SignalBus.model_changed.emit()
 
 func current_signal() -> Dictionary:
-	var t := tick
-	var freq := (rng_seed + t * 7) % (ANTENNA_MAX + 1)
-	var amp  := (rng_seed + t * 13) % (ANTENNA_MAX + 1)
-	var ph   := (rng_seed + t * 29) % (ANTENNA_MAX + 1)
-	return {"frequency": freq, "amplitude": amp, "phase": ph}
+	var offset := int(posmod(rng_seed, SIGNAL_CYCLE.size()))
+	var broadcast: Vector3i = SIGNAL_CYCLE[posmod(tick + offset, SIGNAL_CYCLE.size())]
+	return {"frequency": broadcast.x, "amplitude": broadcast.y, "phase": broadcast.z}
 
 func signal_match_strength() -> float:
 	var target := current_signal()
