@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://components/SignalPanel.gd" id="1"]
 
 [node name="SignalPanel" type="Control"]
-custom_minimum_size = Vector2(0, 120)
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,6 +36,10 @@ text = "SATELLITE DOWNLINK"
 [node name="Target" type="Label" parent="VBox"]
 layout_mode = 2
 text = "Target  F:0 A:0 P:0"
+
+[node name="Next" type="Label" parent="VBox"]
+layout_mode = 2
+text = "Next  F:0 A:0 P:0"
 
 [node name="Match" type="Label" parent="VBox"]
 layout_mode = 2

@@ -43,8 +43,14 @@ func new_game() -> void:
 	SignalBus.model_changed.emit()
 
 func current_signal() -> Dictionary:
+	return signal_at_tick(tick)
+
+func next_signal() -> Dictionary:
+	return signal_at_tick(tick + 1)
+
+func signal_at_tick(signal_tick: int) -> Dictionary:
 	var offset := int(posmod(rng_seed, SIGNAL_CYCLE.size()))
-	var broadcast: Vector3i = SIGNAL_CYCLE[posmod(tick + offset, SIGNAL_CYCLE.size())]
+	var broadcast: Vector3i = SIGNAL_CYCLE[posmod(signal_tick + offset, SIGNAL_CYCLE.size())]
 	return {"frequency": broadcast.x, "amplitude": broadcast.y, "phase": broadcast.z}
 
 func signal_match_strength() -> float:

@@ -94,6 +94,8 @@ func _test_signal_cycle() -> void:
 	GameState.tick = 0
 	var rng_state := GameState.rng.state
 	var first := GameState.current_signal()
+	var upcoming := GameState.next_signal()
+	check(GameState.rng.state == rng_state, "Next-signal preview does not consume gameplay RNG")
 	var cycle: Array[Dictionary] = [first]
 	for _index in range(1, GameState.SIGNAL_CYCLE.size()):
 		GameState.tick += 1
@@ -112,6 +114,8 @@ func _test_signal_cycle() -> void:
 			unique_signals.append(broadcast)
 	check(unique_signals.size() == GameState.SIGNAL_CYCLE.size(), "Every broadcast beat has a distinct signal")
 	check(cycle[0] != cycle[4], "Broadcast extends beyond the old four-turn cycle")
+	GameState.tick = 1
+	check(GameState.current_signal() == upcoming, "Next-signal preview becomes current after one turn")
 	GameState.tick = 12
 	check(GameState.current_signal() == first, "Broadcast repeats deterministically after twelve turns")
 	GameState.rng_seed = 18
