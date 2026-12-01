@@ -29,4 +29,8 @@ func set_plot(plot: Dictionary) -> void:
 	stage_label.text = STAGES[stage] if occupied else "Tap to plant"
 	stage_label.modulate = Color("#bbec9e") if occupied and stage == 2 else Color("#a1b7aa")
 	tooltip_text = "%s — %s" % [name_label.text, stage_label.text]
+	if occupied and stage < 2:
+		var chance := int(round(GameState.current_growth_chance(plant_id) * 100.0))
+		stage_label.text = "%s · %d%%" % [STAGES[stage], chance]
+		tooltip_text = "%s | Preferred %s | Growth %d%%" % [name_label.text, PLANTS.affinity_label(plant_id), chance]
 	art.set_plant(plant_id, stage)

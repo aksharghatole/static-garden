@@ -17,6 +17,7 @@ func prepare(seed_value: int, matched: bool) -> void:
 func _ready() -> void:
 	_test_signal_cycle()
 	_test_growth_probability_preview()
+	_test_species_affinities()
 	# Find a deterministic RNG draw that distinguishes 35% from 85% growth.
 	var probe := RandomNumberGenerator.new()
 	var seed_value: int = -1
@@ -61,7 +62,7 @@ func _ready() -> void:
 	check(plot.plant_id == "moss" and plot.stage == 0, "View should display seed")
 	GameState.plots[0]["stage"] = 1
 	SignalBus.model_changed.emit()
-	check(plot.stage == 1 and plot.stage_label.text == "Sprout", "View should display sprout")
+	check(plot.stage == 1 and plot.stage_label.text.begins_with("Sprout · "), "View should display sprout")
 	GameState.plots[0]["stage"] = 2
 	SignalBus.model_changed.emit()
 	check(plot.stage == 2 and plot.stage_label.text == "Ready", "View should display mature plant")
@@ -94,14 +95,15 @@ func _test_growth_probability_preview() -> void:
 	GameState.rng_seed = 0
 	GameState.tick = 0
 	GameState.antenna = {"frequency": 0, "amplitude": 0, "phase": 0}
-	check(is_equal_approx(GameState.current_growth_chance(), 0.85), "Matched signal shows 85% growth chance")
+	check(is_equal_approx(GameState.current_growth_chance("moss"), 0.85), "Matched signal shows 85% growth chance")
 	GameState.antenna = {"frequency": 3, "amplitude": 3, "phase": 3}
-	check(is_equal_approx(GameState.current_growth_chance(), 0.35), "Mismatched signal retains 35% baseline chance")
+	check(is_equal_approx(GameState.current_growth_chance("moss"), 0.35), "Mismatched signal retains 35% baseline chance")
+	check(GameState.plant(0, "moss"), "Plant for preview")
 	var garden = preload("res://scenes/Garden.tscn").instantiate()
 	add_child(garden)
 	var growth_label: Label = garden.signal_panel.get_node("VBox/Growth")
-	var expected := int(round(GameState.current_growth_chance() * 100.0))
-	check(growth_label.text == "Growth this tick: %d%%" % expected, "Signal panel matches the actual current-tick growth rule")
+	var expected := int(round(GameState.current_growth_chance("moss") * 100.0))
+	check(growth_label.text == "Plot growth: %d%%" % expected, "Signal panel matches the actual current-tick growth rule")
 	garden.queue_free()
 
 func _test_signal_cycle() -> void:
@@ -254,3 +256,44 @@ func _test_save_recovery() -> void:
 	SaveManager.reset_game()
 	check(not SaveManager.writes_blocked and GameState.fragments == 0, "Explicit reset re-enables saving")
 	check(not FileAccess.file_exists(SaveManager.BAK_PATH), "Reset removes backup")
+
+func _test_species_affinities() -> void:
+	var defs := preload("res://data/plants.gd")
+	GameState.new_game()
+	GameState.rng_seed = 0
+	GameState.tick = 0
+	var ids: Array = defs.ALL_IDS + defs.HYBRID_IDS
+	var seen: Array = []
+	for pid in ids:
+		var preferred: Dictionary = defs.preferred_signal(pid)
+		check(preferred.size() == 3 and not seen.has(preferred), "Unique affinity: " + pid)
+		seen.append(preferred)
+		GameState.antenna = preferred.duplicate()
+		check(is_equal_approx(GameState.tuning_match(preferred), 1.0), "Perfect affinity: " + pid)
+		var opposite := {}
+		for axis in preferred:
+			opposite[axis] = 3 if int(preferred[axis]) <= 1 else 0
+		GameState.antenna = opposite
+		check(GameState.tuning_match(preferred) < 0.5, "Distant tuning: " + pid)
+		for frequency in range(4):
+			for amplitude in range(4):
+				for phase in range(4):
+					GameState.antenna = {"frequency": frequency, "amplitude": amplitude, "phase": phase}
+					var chance := GameState.current_growth_chance(pid)
+					check(chance >= 0.35 - 0.00001 and chance <= 0.85 + 0.00001, "Growth remains bounded")
+		GameState.tick = 0
+		GameState.antenna = preferred.duplicate()
+		GameState.plots[0] = {"plant_id": pid, "stage": 0, "ticks": 0}
+		GameState.rng.seed = 1234
+		var rng_before := GameState.rng.state
+		var predicted := GameState.current_growth_chance(pid)
+		check(GameState.rng.state == rng_before, "Preview consumes no random draws")
+		var expected := GameState.rng.randf() <= predicted
+		GameState.rng.state = rng_before
+		GameState.advance_tick()
+		check((GameState.plots[0]["ticks"] == 1) == expected, "Actual growth matches preview: " + pid)
+	GameState.tick = 0
+	GameState.antenna = {"frequency": 0, "amplitude": 0, "phase": 0}
+	check(GameState.current_growth_chance("moss") > GameState.current_growth_chance("orchid"), "Low tuning favors moss")
+	GameState.antenna = {"frequency": 3, "amplitude": 3, "phase": 3}
+	check(GameState.current_growth_chance("orchid") > GameState.current_growth_chance("moss"), "High tuning favors orchid")

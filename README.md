@@ -2,7 +2,7 @@
 
 A cozy, offline garden puzzle game about growing plants guided by signals from a dying satellite. Tune your antenna, advance time, harvest plants and spend fragments to unlock new seeds.
 
-The satellite follows a seeded 12-turn broadcast cycle. Its frequency, amplitude and phase each visit all four dial settings; the pattern can be checked before advancing time and does not consume growth or breeding randomness. Immature plants currently have a shared 35–85% growth chance per turn based on the antenna's match with the active signal; the garden shows this chance before advancing.
+The satellite follows a seeded 12-turn broadcast cycle. Its frequency, amplitude and phase each visit all four dial settings; the pattern can be checked before advancing time and does not consume growth or breeding randomness. Immature plants have an individual 35–85% growth chance: 35 percentage points baseline, up to 20 from matching the satellite broadcast, and up to 30 from matching the species' preferred tuning. Each match is normalized across three dial distances. Tune for a valuable species or compromise across a mixed garden; each growing plot shows its rounded chance and the journal records discovered species' preferences. This balance is provisional pending phone playtesting.
 
 ## Hybrid breeding
 
