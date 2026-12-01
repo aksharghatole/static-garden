@@ -1,7 +1,8 @@
 extends RefCounted
 
 const PLANTS := preload("res://data/plants.gd")
-const VERSION := 1
+const VERSION := 2
+const RESEARCH := preload("res://data/Research.gd")
 
 static func integer(value: Variant, low: int, high: int) -> bool:
 	if not (value is int or value is float):
@@ -14,7 +15,11 @@ static func future_version(value: Variant) -> bool:
 static func valid(value: Variant) -> bool:
 	if not value is Dictionary:
 		return false
-	if not integer(value.get("version"), VERSION, VERSION):
+	if not integer(value.get("version"), 1, VERSION):
+		return false
+	if int(value.version) == VERSION and not value.has("research_unlocked"):
+		return false
+	if value.has("research_unlocked") and not valid_ids(value.research_unlocked, RESEARCH.IDS):
 		return false
 	for key in ["tick", "fragments", "rng_seed"]:
 		if not integer(value.get(key), 0, 9007199254740991):
