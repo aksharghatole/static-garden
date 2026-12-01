@@ -52,7 +52,7 @@ static func preferred_signal(id: String) -> Dictionary:
 	return get_plant(id).get("signal", {})
 
 static func affinity_label(id: String) -> String:
-	var signal: Dictionary = preferred_signal(id)
-	if signal.is_empty():
+	var preference: Dictionary = preferred_signal(id)
+	if preference.is_empty():
 		return "No preference"
-	return "F:%d A:%d P:%d" % [signal["frequency"], signal["amplitude"], signal["phase"]]
+	return "F:%d A:%d P:%d" % [preference["frequency"], preference["amplitude"], preference["phase"]]
