@@ -92,9 +92,11 @@ func _ready() -> void:
 	get_tree().quit(0 if failures == 0 else 1)
 
 func _test_growth_probability_preview() -> void:
-	check(is_equal_approx(GameState.growth_chance_for("moss", -1.0), 0.35), "Malformed low broadcast match keeps baseline chance")
-	check(is_equal_approx(GameState.growth_chance_for("unknown", 2.0), 0.55), "Malformed high broadcast match is capped at the documented maximum")
 	GameState.new_game()
+	GameState.antenna = {"frequency": 3, "amplitude": 3, "phase": 3}
+	check(is_equal_approx(GameState.growth_chance_for("moss", -1.0), 0.35), "Malformed low broadcast match keeps baseline chance")
+	GameState.antenna = preload("res://data/plants.gd").preferred_signal("moss")
+	check(is_equal_approx(GameState.growth_chance_for("moss", 2.0), 0.85), "Malformed high broadcast match is capped at the documented maximum")
 	GameState.rng_seed = 0
 	GameState.tick = 0
 	GameState.antenna = {"frequency": 0, "amplitude": 0, "phase": 0}
