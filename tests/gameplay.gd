@@ -144,6 +144,14 @@ func _test_signal_cycle() -> void:
 	GameState.rng_seed = 18
 	GameState.tick = 0
 	check(GameState.current_signal() != first, "Save seed selects a reproducible cycle offset")
+	var saved_current := GameState.current_signal()
+	var saved_next := GameState.next_signal()
+	var saved_cycle := GameState.to_dict()
+	GameState.rng_seed = 999
+	GameState.tick = 7
+	GameState.from_dict(saved_cycle)
+	check(GameState.current_signal() == saved_current, "Current satellite forecast survives save/load")
+	check(GameState.next_signal() == saved_next, "Next satellite forecast survives save/load")
 
 func _test_hybrids() -> void:
 	var defs := preload("res://data/plants.gd")
