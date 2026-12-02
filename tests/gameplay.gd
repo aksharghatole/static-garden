@@ -60,6 +60,8 @@ func _ready() -> void:
 	plot.pressed.emit()
 	check(GameState.plots[0]["plant_id"] == "moss", "Plot tap should plant selected seed")
 	check(plot.plant_id == "moss" and plot.stage == 0, "View should display seed")
+	check(plot.tooltip_text.contains("Signal match ") and plot.tooltip_text.contains("Species match "),
+		"Plot forecast should explain broadcast and species contributions")
 	GameState.plots[0]["stage"] = 1
 	SignalBus.model_changed.emit()
 	check(plot.stage == 1 and plot.stage_label.text.begins_with("Sprout · "), "View should display sprout")
