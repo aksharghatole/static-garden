@@ -61,7 +61,9 @@ func current_growth_chance(plant_id: String) -> float:
 
 func growth_chance_for(plant_id: String, broadcast_match: float) -> float:
 	var affinity := tuning_match(PLANT_DEFS.preferred_signal(plant_id))
-	return 0.35 + 0.20 * broadcast_match + 0.30 * affinity
+	var bounded_broadcast := clampf(broadcast_match, 0.0, 1.0)
+	var bounded_affinity := clampf(affinity, 0.0, 1.0)
+	return 0.35 + 0.20 * bounded_broadcast + 0.30 * bounded_affinity
 
 func signal_match_strength() -> float:
 	return tuning_match(current_signal())
