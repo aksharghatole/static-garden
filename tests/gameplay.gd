@@ -62,6 +62,9 @@ func _ready() -> void:
 	check(plot.plant_id == "moss" and plot.stage == 0, "View should display seed")
 	check(plot.tooltip_text.contains("Signal match ") and plot.tooltip_text.contains("Species match "),
 		"Plot forecast should explain broadcast and species contributions")
+	var expected_growth := int(round(GameState.current_growth_chance(plot.plant_id) * 100.0))
+	check(plot.tooltip_text.ends_with("Growth %d%%" % expected_growth),
+		"Plot tooltip growth should match the displayed game forecast")
 	GameState.plots[0]["stage"] = 1
 	SignalBus.model_changed.emit()
 	check(plot.stage == 1 and plot.stage_label.text.begins_with("Sprout · "), "View should display sprout")
