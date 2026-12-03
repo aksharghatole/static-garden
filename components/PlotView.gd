@@ -31,6 +31,10 @@ func set_plot(plot: Dictionary) -> void:
 	tooltip_text = "%s — %s" % [name_label.text, stage_label.text]
 	if occupied and stage < 2:
 		var chance := int(round(GameState.current_growth_chance(plant_id) * 100.0))
+		var broadcast_match := int(round(GameState.signal_match_strength() * 100.0))
+		var affinity_match := int(round(GameState.tuning_match(PLANTS.preferred_signal(plant_id)) * 100.0))
 		stage_label.text = "%s · %d%%" % [STAGES[stage], chance]
-		tooltip_text = "%s | Preferred %s | Growth %d%%" % [name_label.text, PLANTS.affinity_label(plant_id), chance]
+		tooltip_text = "%s | Signal match %d%% | Species match %d%% | Growth %d%%" % [
+			name_label.text, broadcast_match, affinity_match, chance
+		]
 	art.set_plant(plant_id, stage)
