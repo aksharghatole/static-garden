@@ -114,6 +114,13 @@ func _test_growth_probability_preview() -> void:
 	var growth_label: Label = garden.signal_panel.get_node("VBox/Growth")
 	var expected := int(round(GameState.current_growth_chance("moss") * 100.0))
 	check(growth_label.text == "Plot growth: %d%%" % expected, "Signal panel matches the actual current-tick growth rule")
+	var initial_forecast := growth_label.text
+	GameState.antenna = preload("res://data/plants.gd").preferred_signal("fern")
+	SignalBus.model_changed.emit()
+	var tuned_forecast := int(round(GameState.current_growth_chance("moss") * 100.0))
+	check(tuned_forecast != expected, "Tuning change alters the actual plot forecast")
+	check(growth_label.text == "Plot growth: %d%%" % tuned_forecast and growth_label.text != initial_forecast,
+		"Growth forecast refreshes after tuning changes")
 	garden.queue_free()
 
 func _test_signal_cycle() -> void:
