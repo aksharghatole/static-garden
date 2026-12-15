@@ -13,13 +13,18 @@ func refresh() -> void:
 	next_label.text = "Next  F:%d A:%d P:%d" % [next["frequency"], next["amplitude"], next["phase"]]
 	match_label.text = "Match: %d%%" % strength
 	var chances: Array[int] = []
+	var proposed_chances: Array[int] = []
 	for plot in GameState.plots:
 		if plot["plant_id"] != "" and int(plot["stage"]) < 2:
 			chances.append(int(round(GameState.current_growth_chance(plot["plant_id"]) * 100.0)))
+			proposed_chances.append(int(round(GameState.preview_growth_chance(plot["plant_id"], t) * 100.0)))
 	if chances.is_empty():
 		growth_label.text = "Plant seeds to see growth odds"
 	elif chances.min() == chances.max():
 		growth_label.text = "Plot growth: %d%%" % chances.min()
 	else:
 		growth_label.text = "Plot growth: %d–%d%%" % [chances.min(), chances.max()]
+	if not proposed_chances.is_empty():
+		var forecast: String = "%d%%" % proposed_chances.min() if proposed_chances.min() == proposed_chances.max() else "%d–%d%%" % [proposed_chances.min(), proposed_chances.max()]
+		growth_label.text += "\nAt target tuning: " + forecast
 	$VBox/Strength.value = strength
