@@ -18,6 +18,7 @@ func _ready() -> void:
 	_test_signal_cycle()
 	_test_growth_probability_preview()
 	_test_species_affinities()
+	_test_proposed_tuning_preview()
 	# Find a deterministic RNG draw that distinguishes 35% from 85% growth.
 	var probe := RandomNumberGenerator.new()
 	var seed_value: int = -1
@@ -379,3 +380,20 @@ func _test_research() -> void:
 			found = true
 	check(found, "Unlocked narrative appears in journal")
 	journal.queue_free()
+
+
+func _test_proposed_tuning_preview() -> void:
+	GameState.new_game()
+	GameState.rng_seed = 0
+	GameState.tick = 0
+	GameState.antenna = {"frequency": 3, "amplitude": 3, "phase": 3}
+	check(GameState.plant(0, "moss"), "Plant for proposed tuning")
+	var before := JSON.stringify(GameState.to_dict())
+	var rng_before := GameState.rng.state
+	var proposed := {"frequency": 0, "amplitude": 0, "phase": 0}
+	var preview := GameState.preview_growth_chance("moss", proposed)
+	check(is_equal_approx(preview, 0.85), "Proposed matched tuning predicts 85 percent")
+	check(JSON.stringify(GameState.to_dict()) == before, "Proposed tuning leaves saved state unchanged")
+	check(GameState.rng.state == rng_before, "Proposed tuning preserves RNG")
+	GameState.antenna = proposed
+	check(is_equal_approx(preview, GameState.current_growth_chance("moss")), "Applying proposed tuning matches preview")
