@@ -123,6 +123,9 @@ func _test_growth_probability_preview() -> void:
 	check(tuned_forecast != expected, "Tuning change alters the actual plot forecast")
 	check(growth_label.text == "Plot growth: %d%%\nAt target tuning: %d%%" % [tuned_forecast, target_forecast] and growth_label.text != initial_forecast,
 		"Growth forecast refreshes after tuning changes")
+	GameState.plots[0]["stage"] = 2
+	SignalBus.model_changed.emit()
+	check(growth_label.text == "Harvest mature plants to make room", "Mature garden shows harvest guidance instead of seed prompt")
 	garden.queue_free()
 
 func _test_signal_cycle() -> void:
