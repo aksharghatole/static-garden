@@ -25,6 +25,6 @@ func refresh() -> void:
 	else:
 		growth_label.text = "Plot growth: %d–%d%%" % [chances.min(), chances.max()]
 	if not proposed_chances.is_empty():
-		var forecast := "%d%%" % proposed_chances.min() if proposed_chances.min() == proposed_chances.max() else "%d–%d%%" % [proposed_chances.min(), proposed_chances.max()]
+		var forecast: String = "%d%%" % proposed_chances.min() if proposed_chances.min() == proposed_chances.max() else "%d–%d%%" % [proposed_chances.min(), proposed_chances.max()]
 		growth_label.text += "\nAt target tuning: " + forecast
 	$VBox/Strength.value = strength
