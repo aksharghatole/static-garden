@@ -57,10 +57,19 @@ func signal_at_tick(signal_tick: int) -> Dictionary:
 	return {"frequency": broadcast.x, "amplitude": broadcast.y, "phase": broadcast.z}
 
 func current_growth_chance(plant_id: String) -> float:
-	return growth_chance_for(plant_id, signal_match_strength())
+	return preview_growth_chance(plant_id, antenna)
+
+# Preview proposed settings without mutating antenna, tick or RNG state.
+func preview_growth_chance(plant_id: String, proposed: Dictionary) -> float:
+	var broadcast := tuning_match_for(current_signal(), proposed)
+	var affinity := tuning_match_for(PLANT_DEFS.preferred_signal(plant_id), proposed)
+	return _growth_probability(broadcast, affinity)
 
 func growth_chance_for(plant_id: String, broadcast_match: float) -> float:
 	var affinity := tuning_match(PLANT_DEFS.preferred_signal(plant_id))
+	return _growth_probability(broadcast_match, affinity)
+
+func _growth_probability(broadcast_match: float, affinity: float) -> float:
 	var bounded_broadcast := clampf(broadcast_match, 0.0, 1.0)
 	var bounded_affinity := clampf(affinity, 0.0, 1.0)
 	return 0.35 + 0.20 * bounded_broadcast + 0.30 * bounded_affinity
@@ -69,10 +78,13 @@ func signal_match_strength() -> float:
 	return tuning_match(current_signal())
 
 func tuning_match(target: Dictionary) -> float:
+	return tuning_match_for(target, antenna)
+
+func tuning_match_for(target: Dictionary, proposed: Dictionary) -> float:
 	var total := 0
 	var max_total := 0
 	for axis in target.keys():
-		var diff: int = abs(int(antenna[axis]) - int(target[axis]))
+		var diff: int = abs(clampi(int(proposed.get(axis, antenna[axis])), 0, ANTENNA_MAX) - int(target[axis]))
 		max_total += ANTENNA_MAX
 		total += max(0, ANTENNA_MAX - diff)
 	if max_total == 0:
