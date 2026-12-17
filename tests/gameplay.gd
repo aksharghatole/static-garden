@@ -115,13 +115,14 @@ func _test_growth_probability_preview() -> void:
 	var growth_label: Label = garden.signal_panel.get_node("VBox/Growth")
 	var expected := int(round(GameState.current_growth_chance("moss") * 100.0))
 	var target_forecast := int(round(GameState.preview_growth_chance("moss", GameState.current_signal()) * 100.0))
-	check(growth_label.text == "Plot growth: %d%%\nAt target tuning: %d%%" % [expected, target_forecast], "Signal panel matches the actual current-tick growth rule")
+	var next_forecast := int(round(GameState.preview_growth_chance("moss", GameState.next_signal()) * 100.0))
+	check(growth_label.text == "Plot growth: %d%%\nAt target tuning: %d%%\nAt next target: %d%%" % [expected, target_forecast, next_forecast], "Signal panel matches the actual current-tick growth rule")
 	var initial_forecast := growth_label.text
 	GameState.antenna = preload("res://data/plants.gd").preferred_signal("fern")
 	SignalBus.model_changed.emit()
 	var tuned_forecast := int(round(GameState.current_growth_chance("moss") * 100.0))
 	check(tuned_forecast != expected, "Tuning change alters the actual plot forecast")
-	check(growth_label.text == "Plot growth: %d%%\nAt target tuning: %d%%" % [tuned_forecast, target_forecast] and growth_label.text != initial_forecast,
+	check(growth_label.text == "Plot growth: %d%%\nAt target tuning: %d%%\nAt next target: %d%%" % [tuned_forecast, target_forecast, next_forecast] and growth_label.text != initial_forecast,
 		"Growth forecast refreshes after tuning changes")
 	GameState.plots[1] = {"plant_id": "moss", "stage": 2, "ticks": 0}
 	SignalBus.model_changed.emit()
