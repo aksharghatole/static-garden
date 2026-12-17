@@ -125,7 +125,12 @@ func _test_growth_probability_preview() -> void:
 		"Growth forecast refreshes after tuning changes")
 	GameState.plots[0]["stage"] = 2
 	SignalBus.model_changed.emit()
-	check(growth_label.text == "Harvest mature plants to make room", "Mature garden shows harvest guidance instead of seed prompt")
+	check(growth_label.text == "Harvest mature plants or plant more seeds", "Mature garden with empty plots offers both actions")
+	for plot in GameState.plots:
+		plot["plant_id"] = "moss"
+		plot["stage"] = 2
+	SignalBus.model_changed.emit()
+	check(growth_label.text == "Harvest mature plants to make room", "Full mature garden shows harvest guidance")
 	garden.queue_free()
 
 func _test_signal_cycle() -> void:
