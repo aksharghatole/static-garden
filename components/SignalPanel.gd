@@ -13,16 +13,22 @@ func refresh() -> void:
 	next_label.text = "Next  F:%d A:%d P:%d" % [next["frequency"], next["amplitude"], next["phase"]]
 	match_label.text = "Match: %d%%" % strength
 	var has_mature := false
+	var has_empty := false
 	var chances: Array[int] = []
 	var proposed_chances: Array[int] = []
 	for plot in GameState.plots:
+		if plot["plant_id"] == "":
+			has_empty = true
 		if plot["plant_id"] != "" and int(plot["stage"]) >= 2:
 			has_mature = true
 		if plot["plant_id"] != "" and int(plot["stage"]) < 2:
 			chances.append(int(round(GameState.current_growth_chance(plot["plant_id"]) * 100.0)))
 			proposed_chances.append(int(round(GameState.preview_growth_chance(plot["plant_id"], t) * 100.0)))
 	if chances.is_empty():
-		growth_label.text = "Harvest mature plants to make room" if has_mature else "Plant seeds to see growth odds"
+		if has_mature and has_empty:
+			growth_label.text = "Harvest mature plants or plant more seeds"
+		else:
+			growth_label.text = "Harvest mature plants to make room" if has_mature else "Plant seeds to see growth odds"
 	elif chances.min() == chances.max():
 		growth_label.text = "Plot growth: %d%%" % chances.min()
 	else:
