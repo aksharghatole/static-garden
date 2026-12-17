@@ -123,6 +123,10 @@ func _test_growth_probability_preview() -> void:
 	check(tuned_forecast != expected, "Tuning change alters the actual plot forecast")
 	check(growth_label.text == "Plot growth: %d%%\nAt target tuning: %d%%" % [tuned_forecast, target_forecast] and growth_label.text != initial_forecast,
 		"Growth forecast refreshes after tuning changes")
+	GameState.plots[1] = {"plant_id": "moss", "stage": 2, "ticks": 0}
+	SignalBus.model_changed.emit()
+	check(growth_label.text.ends_with("\nReady to harvest: 1"), "Mixed garden shows harvest count alongside growth odds")
+	GameState.plots[1] = {"plant_id": "", "stage": 0, "ticks": 0}
 	GameState.plots[0]["stage"] = 2
 	SignalBus.model_changed.emit()
 	check(growth_label.text == "Harvest mature plants or plant more seeds", "Mature garden with empty plots offers both actions")
