@@ -19,6 +19,7 @@ func _ready() -> void:
 	_test_growth_probability_preview()
 	_test_species_affinities()
 	_test_proposed_tuning_preview()
+	_test_mixed_garden_forecast_replay()
 	# Find a deterministic RNG draw that distinguishes 35% from 85% growth.
 	var probe := RandomNumberGenerator.new()
 	var seed_value: int = -1
@@ -411,3 +412,24 @@ func _test_proposed_tuning_preview() -> void:
 	check(GameState.rng.state == rng_before, "Proposed tuning preserves RNG")
 	GameState.antenna = proposed
 	check(is_equal_approx(preview, GameState.current_growth_chance("moss")), "Applying proposed tuning matches preview")
+
+func _test_mixed_garden_forecast_replay() -> void:
+	GameState.new_game()
+	GameState.rng_seed = 0
+	GameState.rng.seed = 91827
+	GameState.plots[0] = {"plant_id": "moss", "stage": 0, "ticks": 2}
+	GameState.plots[2] = {"plant_id": "fern", "stage": 2, "ticks": 0}
+	GameState.plots[5] = {"plant_id": "orchid", "stage": 1, "ticks": 2}
+	var before := JSON.stringify(GameState.to_dict())
+	var probe := RandomNumberGenerator.new()
+	probe.state = GameState.rng.state
+	var proposed := {"frequency": 3, "amplitude": 2, "phase": 1}
+	var moss_grows := probe.randf() <= GameState.preview_growth_chance("moss", proposed)
+	var orchid_grows := probe.randf() <= GameState.preview_growth_chance("orchid", proposed)
+	check(JSON.stringify(GameState.to_dict()) == before, "Mixed forecast preserves complete garden state")
+	GameState.antenna = proposed.duplicate()
+	GameState.advance_tick()
+	check(GameState.plots[0]["stage"] == (1 if moss_grows else 0), "Moss forecast predicts stage transition")
+	check(GameState.plots[5]["stage"] == (2 if orchid_grows else 1), "Orchid forecast predicts maturity")
+	check(GameState.plots[2]["stage"] == 2 and GameState.plots[2]["ticks"] == 0, "Mature plot remains unchanged")
+	check(GameState.rng.state == probe.state, "Only growing plots consume random draws")
