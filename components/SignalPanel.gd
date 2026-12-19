@@ -13,13 +13,13 @@ func refresh() -> void:
 	next_label.text = "Next  F:%d A:%d P:%d" % [next["frequency"], next["amplitude"], next["phase"]]
 	match_label.text = "Match: %d%%" % strength
 	var mature_count := 0
-	var has_empty := false
+	var empty_count := 0
 	var chances: Array[int] = []
 	var proposed_chances: Array[int] = []
 	var next_chances: Array[int] = []
 	for plot in GameState.plots:
 		if plot["plant_id"] == "":
-			has_empty = true
+			empty_count += 1
 		if plot["plant_id"] != "" and int(plot["stage"]) >= 2:
 			mature_count += 1
 		if plot["plant_id"] != "" and int(plot["stage"]) < 2:
@@ -27,7 +27,7 @@ func refresh() -> void:
 			proposed_chances.append(int(round(GameState.preview_growth_chance(plot["plant_id"], t) * 100.0)))
 			next_chances.append(int(round(GameState.preview_growth_chance(plot["plant_id"], next) * 100.0)))
 	if chances.is_empty():
-		if mature_count > 0 and has_empty:
+		if mature_count > 0 and empty_count > 0:
 			growth_label.text = "Harvest mature plants or plant more seeds"
 		else:
 			growth_label.text = "Harvest mature plants to make room" if mature_count > 0 else "Plant seeds to see growth odds"
@@ -43,4 +43,6 @@ func refresh() -> void:
 		growth_label.text += "\nAt next target: " + next_forecast
 	if not chances.is_empty() and mature_count > 0:
 		growth_label.text += "\nReady to harvest: %d" % mature_count
+	if not chances.is_empty() and empty_count > 0:
+		growth_label.text += "\nEmpty plots: %d" % empty_count
 	$VBox/Strength.value = strength
