@@ -25,7 +25,7 @@ func refresh() -> void:
 		if plot["plant_id"] != "" and int(plot["stage"]) < 2:
 			chances.append(int(round(GameState.current_growth_chance(plot["plant_id"]) * 100.0)))
 			proposed_chances.append(int(round(GameState.preview_growth_chance(plot["plant_id"], t) * 100.0)))
-			next_chances.append(int(round(GameState.preview_growth_chance(plot["plant_id"], next) * 100.0)))
+			next_chances.append(int(round(GameState.preview_growth_chance_at_tick(plot["plant_id"], next, GameState.tick + 1) * 100.0)))
 	if chances.is_empty():
 		if mature_count > 0 and empty_count > 0:
 			growth_label.text = "Harvest mature plants or plant more seeds"
@@ -40,7 +40,7 @@ func refresh() -> void:
 		growth_label.text += "\nAt target tuning: " + forecast
 	if not next_chances.is_empty():
 		var next_forecast: String = "%d%%" % next_chances.min() if next_chances.min() == next_chances.max() else "%d–%d%%" % [next_chances.min(), next_chances.max()]
-		growth_label.text += "\nAt next target: " + next_forecast
+		growth_label.text += "\nNext tick at target: " + next_forecast
 	if not chances.is_empty() and mature_count > 0:
 		growth_label.text += "\nReady to harvest: %d" % mature_count
 	if not chances.is_empty() and empty_count > 0:

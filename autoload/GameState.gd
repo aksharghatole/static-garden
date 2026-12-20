@@ -61,7 +61,10 @@ func current_growth_chance(plant_id: String) -> float:
 
 # Preview proposed settings without mutating antenna, tick or RNG state.
 func preview_growth_chance(plant_id: String, proposed: Dictionary) -> float:
-	var broadcast := tuning_match_for(current_signal(), proposed)
+	return preview_growth_chance_at_tick(plant_id, proposed, tick)
+
+func preview_growth_chance_at_tick(plant_id: String, proposed: Dictionary, signal_tick: int) -> float:
+	var broadcast := tuning_match_for(signal_at_tick(signal_tick), proposed)
 	var affinity := tuning_match_for(PLANT_DEFS.preferred_signal(plant_id), proposed)
 	return _growth_probability(broadcast, affinity)
 
