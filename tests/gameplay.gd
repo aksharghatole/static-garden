@@ -90,6 +90,7 @@ func _ready() -> void:
 	check(not get_tree().paused, "Resume button unpauses")
 	garden.queue_free()
 	_test_hybrids()
+	_test_all_hybrid_pairs()
 	await _test_hybrid_art()
 	_test_audio()
 	_test_save_recovery()
@@ -441,3 +442,38 @@ func _test_mixed_garden_forecast_replay() -> void:
 	check(GameState.plots[5]["stage"] == (2 if orchid_grows else 1), "Orchid forecast predicts maturity")
 	check(GameState.plots[2]["stage"] == 2 and GameState.plots[2]["ticks"] == 0, "Mature plot remains unchanged")
 	check(GameState.rng.state == probe.state, "Only growing plots consume random draws")
+
+func _test_all_hybrid_pairs() -> void:
+	var defs := preload("res://data/plants.gd")
+	var probe := RandomNumberGenerator.new()
+	var winning_seed := -1
+	for candidate in range(1000):
+		probe.seed = candidate
+		if probe.randf() < GameState.HYBRID_CHANCE:
+			winning_seed = candidate
+			break
+	check(winning_seed >= 0, "Find winning seed for all hybrid pairs")
+	if winning_seed < 0:
+		return
+	for hybrid in defs.HYBRID_IDS:
+		var parents: Array = defs.get_plant(hybrid)["parents"]
+		for reverse in [false, true]:
+			GameState.new_game()
+			var first: String = parents[1] if reverse else parents[0]
+			var second: String = parents[0] if reverse else parents[1]
+			GameState.plots[0] = {"plant_id": first, "stage": 2, "ticks": 0}
+			GameState.plots[3] = {"plant_id": second, "stage": 2, "ticks": 0}
+			GameState.rng.seed = winning_seed
+			GameState.harvest(0)
+			check(GameState.unlocked_hybrids == [hybrid], "Vertical neighbors discover " + hybrid)
+			check(GameState.fragments == defs.reward_of(first), "Parent harvest reward preserved")
+			check(GameState.plant(0, hybrid), "Discovered hybrid can be planted: " + hybrid)
+			GameState.plots[0] = {"plant_id": first, "stage": 2, "ticks": 0}
+			var rng_before := GameState.rng.state
+			check(GameState.try_hybrid(0) == "", "Already discovered hybrid cannot repeat")
+			check(GameState.rng.state == rng_before, "No eligible hybrid consumes no RNG")
+			var snapshot: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict()))
+			GameState.new_game()
+			GameState.from_dict(snapshot)
+			check(GameState.unlocked_hybrids == [hybrid], "Hybrid persists after reload: " + hybrid)
+			check(GameState.rng.state == rng_before, "Hybrid replay preserves RNG")
