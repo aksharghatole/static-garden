@@ -1,6 +1,6 @@
 extends RefCounted
 
-const IDS := ["first_lock", "first_harvest", "base_collection", "first_hybrid", "full_collection"]
+const IDS := ["first_lock", "first_harvest", "base_collection", "first_hybrid", "full_collection", "species_resonance", "hybrid_resonance"]
 const RECORDS := {
 	"first_lock": {"title": "01 / A voice in the static", "hint": "Match the broadcast perfectly and grow a plant.", "message": "Receiver 06, if anyone is listening: the greenhouse is still alive. Keep the carrier steady. The roots seem to know when we are here."},
 	"first_harvest": {"title": "02 / A small green light", "hint": "Harvest your first mature plant.", "message": "The first tray ripened this morning. I saved one leaf between two pages of the maintenance manual. There are some things worth carrying back to Earth."},
