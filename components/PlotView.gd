@@ -33,7 +33,11 @@ func set_plot(plot: Dictionary) -> void:
 		var chance := int(round(GameState.current_growth_chance(plant_id) * 100.0))
 		var broadcast_match := int(round(GameState.signal_match_strength() * 100.0))
 		var affinity_match := int(round(GameState.tuning_match(PLANTS.preferred_signal(plant_id)) * 100.0))
-		stage_label.text = "%s · %d%%" % [STAGES[stage], chance]
+		# Keep the forecast legible on touch devices: tooltips are not a reliable
+		# interaction on Android, so expose both non-color match contributions.
+		stage_label.text = "%s · %d%%\nSignal %d%% · Species %d%%" % [
+			STAGES[stage], chance, broadcast_match, affinity_match
+		]
 		tooltip_text = "%s | Signal match %d%% | Species match %d%% | Growth %d%%" % [
 			name_label.text, broadcast_match, affinity_match, chance
 		]
