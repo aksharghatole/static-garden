@@ -365,6 +365,7 @@ func _test_research() -> void:
 			break
 	GameState.advance_tick()
 	check(GameState.research_unlocked.has("first_lock"), "Matched successful growth unlocks research")
+	check(GameState.research_unlocked.has("species_resonance"), "Species-matched successful growth unlocks resonance research")
 	GameState.unlock_research("first_lock")
 	check(GameState.research_unlocked.count("first_lock") == 1, "Research cannot unlock twice")
 	GameState.plots[0]["stage"] = 2
