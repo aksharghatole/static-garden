@@ -366,6 +366,19 @@ func _test_research() -> void:
 	GameState.advance_tick()
 	check(GameState.research_unlocked.has("first_lock"), "Matched successful growth unlocks research")
 	check(GameState.research_unlocked.has("species_resonance"), "Species-matched successful growth unlocks resonance research")
+	GameState.new_game()
+	GameState.rng_seed = 0
+	GameState.tick = 0
+	GameState.unlock_plant("mist")
+	GameState.antenna = preload("res://data/plants.gd").preferred_signal("mist")
+	check(GameState.plant(0, "mist"), "Plant hybrid for resonance research")
+	for candidate in range(1000):
+		probe.seed = candidate
+		if probe.randf() <= GameState.current_growth_chance("mist"):
+			GameState.rng.seed = candidate
+			break
+	GameState.advance_tick()
+	check(GameState.research_unlocked.has("hybrid_resonance"), "Hybrid-matched successful growth unlocks its own archive record")
 	GameState.unlock_research("first_lock")
 	check(GameState.research_unlocked.count("first_lock") == 1, "Research cannot unlock twice")
 	GameState.plots[0]["stage"] = 2
