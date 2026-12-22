@@ -415,7 +415,8 @@ func _test_research() -> void:
 	var legacy := GameState.to_dict()
 	legacy.version = 1
 	legacy.erase("research_unlocked")
-	legacy.unlocked_plants.append("mist")
+	if not legacy.unlocked_plants.has("mist"):
+		legacy.unlocked_plants.append("mist")
 	legacy.unlocked_hybrids.append("mist")
 	check(schema.valid(legacy), "Legacy schema remains readable")
 	var old_rng := GameState.rng.state
