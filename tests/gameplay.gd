@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_growth_probability_preview()
 	_test_species_affinities()
 	_test_proposed_tuning_preview()
+	_test_partial_and_clamped_tuning_preview()
 	_test_mixed_garden_forecast_replay()
 	# Find a deterministic RNG draw that distinguishes 35% from 85% growth.
 	var probe := RandomNumberGenerator.new()
@@ -493,3 +494,23 @@ func _test_all_hybrid_pairs() -> void:
 			GameState.from_dict(snapshot)
 			check(GameState.unlocked_hybrids == [hybrid], "Hybrid persists after reload: " + hybrid)
 			check(GameState.rng.state == rng_before, "Hybrid replay preserves RNG")
+
+func _test_partial_and_clamped_tuning_preview() -> void:
+	GameState.new_game()
+	GameState.antenna = {"frequency": 2, "amplitude": 1, "phase": 3}
+	var before := JSON.stringify(GameState.to_dict())
+	var partial := {"frequency": 0}
+	var partial_match := GameState.tuning_match_for(
+		{"frequency": 0, "amplitude": 1, "phase": 3}, partial
+	)
+	check(is_equal_approx(partial_match, 1.0), "Partial proposed tuning inherits untouched current antenna axes")
+	check(JSON.stringify(GameState.to_dict()) == before, "Partial tuning comparison does not mutate the garden")
+	check(partial == {"frequency": 0}, "Partial tuning comparison does not rewrite caller settings")
+
+	var outside_dials := {"frequency": -8, "amplitude": 99, "phase": 3}
+	var bounded_match := GameState.tuning_match_for(
+		{"frequency": 0, "amplitude": 3, "phase": 3}, outside_dials
+	)
+	check(is_equal_approx(bounded_match, 1.0), "Proposed tuning values clamp to the physical dial range")
+	check(outside_dials == {"frequency": -8, "amplitude": 99, "phase": 3},
+		"Dial-bound clamping leaves the proposed settings untouched")
