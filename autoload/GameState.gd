@@ -138,6 +138,11 @@ func advance_tick() -> void:
 		if rng.randf() > growth_chance:
 			continue
 		grew = true
+		var plant_id: String = p["plant_id"]
+		if is_equal_approx(tuning_match(PLANT_DEFS.preferred_signal(plant_id)), 1.0):
+			unlock_research("species_resonance")
+			if PLANT_DEFS.HYBRID_IDS.has(plant_id):
+				unlock_research("hybrid_resonance")
 		p["ticks"] += 1
 		if p["ticks"] >= TICKS_PER_STAGE:
 			p["ticks"] = 0
