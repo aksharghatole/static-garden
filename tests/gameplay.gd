@@ -16,6 +16,7 @@ func prepare(seed_value: int, matched: bool) -> void:
 
 func _ready() -> void:
 	_test_signal_cycle()
+	_test_signal_seed_reload_matrix()
 	_test_growth_probability_preview()
 	_test_species_affinities()
 	_test_proposed_tuning_preview()
@@ -498,3 +499,37 @@ func _test_partial_and_clamped_tuning_preview() -> void:
 	check(is_equal_approx(bounded_match, 1.0), "Proposed tuning values clamp to the physical dial range")
 	check(outside_dials == {"frequency": -8, "amplitude": 99, "phase": 3},
 		"Dial-bound clamping leaves the proposed settings untouched")
+
+
+func _test_signal_seed_reload_matrix() -> void:
+	# Exercise every possible cycle offset and a reload at a non-zero turn.
+	for seed_value in range(GameState.SIGNAL_CYCLE.size()):
+		GameState.new_game()
+		GameState.rng_seed = seed_value
+		GameState.rng.seed = 7000 + seed_value
+		GameState.tick = seed_value + 5
+		var expected_current := GameState.current_signal()
+		var expected_next := GameState.next_signal()
+		var expected_rng_state := GameState.rng.state
+		var expected_cycle: Array[Dictionary] = []
+		for offset in range(GameState.SIGNAL_CYCLE.size()):
+			expected_cycle.append(GameState.signal_at_tick(GameState.tick + offset))
+		var unique_cycle: Array[Dictionary] = []
+		for broadcast in expected_cycle:
+			if not unique_cycle.has(broadcast):
+				unique_cycle.append(broadcast)
+		check(unique_cycle.size() == GameState.SIGNAL_CYCLE.size(),
+			"Seed %d retains twelve distinct broadcasts from an offset turn" % seed_value)
+		var saved := GameState.to_dict()
+		GameState.rng_seed = 999 + seed_value
+		GameState.tick = 0
+		GameState.from_dict(saved)
+		check(GameState.current_signal() == expected_current,
+			"Seed %d current broadcast survives reload" % seed_value)
+		check(GameState.next_signal() == expected_next,
+			"Seed %d next broadcast survives reload" % seed_value)
+		check(GameState.rng.state == expected_rng_state,
+			"Seed %d forecast and reload preserve gameplay RNG" % seed_value)
+		for offset in range(GameState.SIGNAL_CYCLE.size()):
+			check(GameState.signal_at_tick(GameState.tick + offset) == expected_cycle[offset],
+				"Seed %d broadcast offset %d replays after reload" % [seed_value, offset])
