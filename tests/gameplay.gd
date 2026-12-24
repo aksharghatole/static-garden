@@ -99,6 +99,7 @@ func _ready() -> void:
 	_test_audio()
 	_test_save_recovery()
 	_test_research()
+	_test_research_backup_recovery()
 	if failures == 0:
 		print("Gameplay regression tests passed")
 	get_tree().quit(0 if failures == 0 else 1)
@@ -571,3 +572,39 @@ func _test_signal_seed_reload_matrix() -> void:
 		for offset in range(GameState.SIGNAL_CYCLE.size()):
 			check(GameState.signal_at_tick(GameState.tick + offset) == expected_cycle[offset],
 				"Seed %d broadcast offset %d replays after reload" % [seed_value, offset])
+
+
+func _test_research_backup_recovery() -> void:
+	# A newer primary save must not erase research present in the validated backup.
+	SaveManager.reset_game()
+	GameState.unlock_research("first_lock")
+	check(SaveManager.save_now(), "Persist first observatory transmission")
+	GameState.unlock_research("first_harvest")
+	check(SaveManager.save_now(), "Persist later observatory transmission")
+	check(SaveManager._write(SaveManager.SAVE_PATH, "{interrupted"),
+		"Simulate interrupted primary archive save")
+	check(SaveManager.load_game(), "Recover observatory archive from backup")
+	check(GameState.research_unlocked == ["first_lock"],
+		"Backup restores the exact previously committed research milestones")
+	check(not GameState.research_unlocked.has("first_harvest"),
+		"Recovery does not invent the uncommitted later milestone")
+
+	var research := preload("res://data/Research.gd")
+	var journal = preload("res://scenes/Journal.tscn").instantiate()
+	add_child(journal)
+	var unlocked_visible := false
+	var locked_hint_visible := false
+	var locked_message_hidden := true
+	for child in journal.get_node("Root/Scroll/List").get_children():
+		if not child is Label:
+			continue
+		if child.text.contains(research.RECORDS["first_lock"].message):
+			unlocked_visible = true
+		if child.text == "Transmission locked\n" + research.RECORDS["first_harvest"].hint:
+			locked_hint_visible = true
+		if child.text.contains(research.RECORDS["first_harvest"].message):
+			locked_message_hidden = false
+	check(unlocked_visible, "Recovered research reveals its original observatory log")
+	check(locked_hint_visible, "Unrecovered research keeps its discovery hint")
+	check(locked_message_hidden, "Locked observatory log remains hidden after recovery")
+	journal.queue_free()
