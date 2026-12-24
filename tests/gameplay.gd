@@ -281,6 +281,11 @@ func _test_audio() -> void:
 func _test_save_recovery() -> void:
 	var schema := preload("res://data/SaveSchema.gd")
 	SaveManager.reset_game()
+	# Backup recovery must preserve the seeded satellite timeline as well as garden data.
+	GameState.rng_seed = 7
+	GameState.tick = 9
+	var expected_signal := GameState.current_signal()
+	var expected_next_signal := GameState.next_signal()
 	GameState.fragments = 42
 	check(SaveManager.save_now(), "Save valid garden")
 	GameState.fragments = 99
@@ -288,6 +293,8 @@ func _test_save_recovery() -> void:
 	check(SaveManager._write(SaveManager.SAVE_PATH, "{truncated"), "Simulate interrupted write")
 	check(SaveManager.load_game(), "Recover valid backup")
 	check(GameState.fragments == 42, "Backup restores prior progress")
+	check(GameState.current_signal() == expected_signal, "Backup recovery restores the current seeded satellite broadcast")
+	check(GameState.next_signal() == expected_next_signal, "Backup recovery restores the next seeded satellite broadcast")
 	check(schema.valid(SaveManager._read(SaveManager.SAVE_PATH)), "Recovered primary is valid")
 	var malformed := GameState.to_dict()
 	malformed.plots[0].stage = 9
