@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_signal_seed_reload_matrix()
 	_test_growth_probability_preview()
 	_test_species_affinities()
+	_test_mixed_garden_tuning_strategies()
 	_test_proposed_tuning_preview()
 	_test_partial_and_clamped_tuning_preview()
 	_test_mixed_garden_forecast_replay()
@@ -608,3 +609,46 @@ func _test_research_backup_recovery() -> void:
 	check(locked_hint_visible, "Unrecovered research keeps its discovery hint")
 	check(locked_message_hidden, "Locked observatory log remains hidden after recovery")
 	journal.queue_free()
+
+
+func _test_mixed_garden_tuning_strategies() -> void:
+	# Two endpoint strategies should favor different members of a mixed six-plot garden.
+	var garden := ["moss", "fern", "lily", "orchid", "mist", "moonflower"]
+	var low_dials := {"frequency": 0, "amplitude": 0, "phase": 0}
+	var high_dials := {"frequency": 3, "amplitude": 3, "phase": 3}
+	var low_wins := 0
+	var high_wins := 0
+	var low_total := 0.0
+	var high_total := 0.0
+	for pid in garden:
+		GameState.antenna = low_dials.duplicate()
+		var low_chance := GameState.growth_chance_for(pid, 0.5)
+		GameState.antenna = high_dials.duplicate()
+		var high_chance := GameState.growth_chance_for(pid, 0.5)
+		low_total += low_chance
+		high_total += high_chance
+		if low_chance > high_chance:
+			low_wins += 1
+		elif high_chance > low_chance:
+			high_wins += 1
+		check(low_chance >= 0.35 and low_chance <= 0.85, "Low strategy keeps growth bounded: " + pid)
+		check(high_chance >= 0.35 and high_chance <= 0.85, "High strategy keeps growth bounded: " + pid)
+	check(low_wins > 0 and high_wins > 0,
+		"Both low and high tuning strategies benefit different plants in a mixed garden")
+	check(low_total > 0.0 and high_total > 0.0,
+		"Both mixed-garden strategies retain a viable growth baseline")
+	check(not is_equal_approx(low_total, high_total),
+		"Mixed-garden strategy choice changes the aggregate expected growth")
+
+	# Every species must receive a measurable affinity benefit at its own preferred tuning.
+	for pid in PLANT_DEFS.ALL_IDS + PLANT_DEFS.HYBRID_IDS:
+		var preferred: Dictionary = PLANT_DEFS.preferred_signal(pid)
+		GameState.antenna = preferred.duplicate()
+		var preferred_chance := GameState.growth_chance_for(pid, 0.5)
+		var distant := {}
+		for axis in preferred:
+			distant[axis] = 3 if int(preferred[axis]) <= 1 else 0
+		GameState.antenna = distant
+		var distant_chance := GameState.growth_chance_for(pid, 0.5)
+		check(preferred_chance > distant_chance,
+			"Preferred tuning improves growth over distant tuning: " + pid)
