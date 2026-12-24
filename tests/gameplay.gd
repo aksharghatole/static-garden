@@ -600,7 +600,7 @@ func _test_research_backup_recovery() -> void:
 			continue
 		if child.text.contains(research.RECORDS["first_lock"].message):
 			unlocked_visible = true
-		if child.text == "Transmission locked\\n" + research.RECORDS["first_harvest"].hint:
+		if child.text == "Transmission locked\n" + research.RECORDS["first_harvest"].hint:
 			locked_hint_visible = true
 		if child.text.contains(research.RECORDS["first_harvest"].message):
 			locked_message_hidden = false
