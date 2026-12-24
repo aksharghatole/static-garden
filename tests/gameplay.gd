@@ -1,5 +1,7 @@
 extends Node
 
+const PLANT_DEFS := preload("res://data/plants.gd")
+
 var failures: int = 0
 
 func check(condition: bool, message: String) -> void:
