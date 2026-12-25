@@ -16,6 +16,7 @@ func refresh() -> void:
 	var empty_count := 0
 	var chances: Array[int] = []
 	var proposed_chances: Array[int] = []
+	var next_current_chances: Array[int] = []
 	var next_chances: Array[int] = []
 	for plot in GameState.plots:
 		if plot["plant_id"] == "":
@@ -25,6 +26,7 @@ func refresh() -> void:
 		if plot["plant_id"] != "" and int(plot["stage"]) < 2:
 			chances.append(int(round(GameState.current_growth_chance(plot["plant_id"]) * 100.0)))
 			proposed_chances.append(int(round(GameState.preview_growth_chance(plot["plant_id"], t) * 100.0)))
+			next_current_chances.append(int(round(GameState.preview_growth_chance_at_tick(plot["plant_id"], GameState.antenna, GameState.tick + 1) * 100.0)))
 			next_chances.append(int(round(GameState.preview_growth_chance_at_tick(plot["plant_id"], next, GameState.tick + 1) * 100.0)))
 	if chances.is_empty():
 		if mature_count > 0 and empty_count > 0:
@@ -39,8 +41,9 @@ func refresh() -> void:
 		var forecast: String = "%d%%" % proposed_chances.min() if proposed_chances.min() == proposed_chances.max() else "%d–%d%%" % [proposed_chances.min(), proposed_chances.max()]
 		growth_label.text += "\nAt target tuning: " + forecast
 	if not next_chances.is_empty():
-		var next_forecast: String = "%d%%" % next_chances.min() if next_chances.min() == next_chances.max() else "%d–%d%%" % [next_chances.min(), next_chances.max()]
-		growth_label.text += "\nNext tick at target: " + next_forecast
+		var keep_forecast: String = "%d%%" % next_current_chances.min() if next_current_chances.min() == next_current_chances.max() else "%d–%d%%" % [next_current_chances.min(), next_current_chances.max()]
+		var retune_forecast: String = "%d%%" % next_chances.min() if next_chances.min() == next_chances.max() else "%d–%d%%" % [next_chances.min(), next_chances.max()]
+		growth_label.text += "\nNext tick · keep: %s / retune: %s" % [keep_forecast, retune_forecast]
 	if not chances.is_empty() and mature_count > 0:
 		growth_label.text += "\nReady to harvest: %d" % mature_count
 	if not chances.is_empty() and empty_count > 0:
