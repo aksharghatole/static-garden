@@ -1,6 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://tests/gameplay.gd" id="1"]
+[ext_resource type="Script" path="res://tests/forecast_matrix.gd" id="2"]
 
 [node name="GameplayTests" type="Node"]
 script = ExtResource("1")
+
+[node name="ForecastMatrix" type="Node" parent="."]
+script = ExtResource("2")
