@@ -72,6 +72,11 @@ func _ready() -> void:
 	var expected_growth := int(round(GameState.current_growth_chance(plot.plant_id) * 100.0))
 	check(plot.tooltip_text.ends_with("Growth %d%%" % expected_growth),
 		"Plot tooltip growth should match the displayed game forecast")
+	var expected_signal := int(round(GameState.signal_match_strength() * 100.0))
+	var expected_affinity := int(round(GameState.tuning_match(PLANT_DEFS.preferred_signal(plot.plant_id)) * 100.0))
+	check(plot.stage_label.text.contains("Signal %d%%" % expected_signal)
+		and plot.stage_label.text.contains("Species %d%%" % expected_affinity),
+		"Touch-visible plot forecast exposes signal and species contributions")
 	GameState.plots[0]["stage"] = 1
 	SignalBus.model_changed.emit()
 	check(plot.stage == 1 and plot.stage_label.text.begins_with("Sprout · "), "View should display sprout")
