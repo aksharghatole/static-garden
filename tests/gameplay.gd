@@ -105,6 +105,7 @@ func _ready() -> void:
 	_test_audio()
 	_test_save_recovery()
 	_test_research()
+	_test_failed_growth_does_not_unlock_research()
 	_test_research_backup_recovery()
 	if failures == 0:
 		print("Gameplay regression tests passed")
@@ -669,3 +670,35 @@ func _test_mixed_garden_tuning_strategies() -> void:
 		var distant_chance := GameState.growth_chance_for(pid, 0.5)
 		check(preferred_chance > distant_chance,
 			"Preferred tuning improves growth over distant tuning: " + pid)
+
+
+func _test_failed_growth_does_not_unlock_research() -> void:
+	# A perfectly tuned attempt that loses its growth roll must not award research.
+	GameState.new_game()
+	GameState.rng_seed = 0
+	GameState.tick = 0
+	GameState.antenna = PLANT_DEFS.preferred_signal("moss").duplicate()
+	check(GameState.current_signal() == GameState.antenna,
+		"Research failure case starts with the exact broadcast and species tuning")
+	check(GameState.plant(0, "moss"), "Plant moss for failed research attempt")
+
+	var chance := GameState.current_growth_chance("moss")
+	var probe := RandomNumberGenerator.new()
+	var losing_seed := -1
+	for candidate in range(1000):
+		probe.seed = candidate
+		if probe.randf() > chance:
+			losing_seed = candidate
+			break
+	check(losing_seed >= 0, "Find deterministic failed roll under perfect tuning")
+	if losing_seed < 0:
+		return
+
+	GameState.rng.seed = losing_seed
+	GameState.advance_tick()
+	check(GameState.plots[0]["ticks"] == 0,
+		"Failed perfectly tuned growth leaves the plant unchanged")
+	check(not GameState.research_unlocked.has("first_lock"),
+		"Failed growth does not unlock the first perfect-transmission milestone")
+	check(not GameState.research_unlocked.has("species_resonance"),
+		"Failed growth does not unlock the species-affinity milestone")
