@@ -343,6 +343,20 @@ func _test_species_affinities() -> void:
 		seen.append(preferred)
 		GameState.antenna = preferred.duplicate()
 		check(is_equal_approx(GameState.tuning_match(preferred), 1.0), "Perfect affinity: " + pid)
+		var best_match := -1.0
+		var best_count := 0
+		for frequency in range(4):
+			for amplitude in range(4):
+				for phase in range(4):
+					var candidate := {"frequency": frequency, "amplitude": amplitude, "phase": phase}
+					var match_strength := GameState.tuning_match_for(preferred, candidate)
+					if match_strength > best_match:
+						best_match = match_strength
+						best_count = 1
+					elif is_equal_approx(match_strength, best_match):
+						best_count += 1
+		check(is_equal_approx(best_match, 1.0) and best_count == 1,
+			"Preferred affinity is the unique optimum across all 64 dial combinations: " + pid)
 		var opposite := {}
 		for axis in preferred:
 			opposite[axis] = 3 if int(preferred[axis]) <= 1 else 0
