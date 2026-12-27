@@ -25,6 +25,7 @@ func _ready() -> void:
 	_test_proposed_tuning_preview()
 	_test_partial_and_clamped_tuning_preview()
 	_test_mixed_garden_forecast_replay()
+	_test_signal_panel_forecast_display()
 	# Find a deterministic RNG draw that distinguishes 35% from 85% growth.
 	var probe := RandomNumberGenerator.new()
 	var seed_value: int = -1
@@ -107,6 +108,8 @@ func _ready() -> void:
 	_test_research()
 	_test_failed_growth_does_not_unlock_research()
 	_test_research_backup_recovery()
+	_test_full_collection_research_persistence()
+	_test_newer_save_protection()
 	if failures == 0:
 		print("Gameplay regression tests passed")
 	get_tree().quit(0 if failures == 0 else 1)
@@ -716,3 +719,144 @@ func _test_failed_growth_does_not_unlock_research() -> void:
 		"Failed growth does not unlock the first perfect-transmission milestone")
 	check(not GameState.research_unlocked.has("species_resonance"),
 		"Failed growth does not unlock the species-affinity milestone")
+
+
+func _test_full_collection_research_persistence() -> void:
+	var defs := preload("res://data/plants.gd")
+	var research := preload("res://data/Research.gd")
+	var probe := RandomNumberGenerator.new()
+	var winning_seed := -1
+	for candidate in range(1000):
+		probe.seed = candidate
+		if probe.randf() < GameState.HYBRID_CHANCE:
+			winning_seed = candidate
+			break
+	check(winning_seed >= 0, "Find deterministic successful hybrid discovery roll")
+	if winning_seed < 0:
+		return
+
+	SaveManager.reset_game()
+	for hybrid in defs.HYBRID_IDS:
+		var parents: Array = defs.get_plant(hybrid)["parents"]
+		for parent in parents:
+			GameState.unlock_plant(parent)
+		GameState.plots.clear()
+		for _plot_index in range(GameState.PLOT_COUNT):
+			GameState.plots.append({"plant_id": "", "stage": 0, "ticks": 0})
+		GameState.plots[0] = {"plant_id": parents[0], "stage": 2, "ticks": 0}
+		GameState.plots[3] = {"plant_id": parents[1], "stage": 2, "ticks": 0}
+		GameState.rng.seed = winning_seed
+		GameState.harvest(0)
+		check(GameState.unlocked_hybrids.has(hybrid),
+			"Real parent harvest discovers and records " + hybrid)
+
+	check(GameState.unlocked_hybrids.size() == defs.HYBRID_IDS.size(),
+		"All six distinct hybrids can be collected in one campaign")
+	check(GameState.research_unlocked.has("first_hybrid"),
+		"First hybrid milestone unlocks during collection")
+	check(GameState.research_unlocked.has("full_collection"),
+		"Completing the six-hybrid collection unlocks the final archive record")
+	check(GameState.research_unlocked.count("full_collection") == 1,
+		"Final collection milestone is recorded only once")
+	check(SaveManager.save_now(), "Persist the completed hybrid collection and research archive")
+	var expected_research: Array = GameState.research_unlocked.duplicate()
+	GameState.new_game()
+	check(SaveManager.load_game(), "Restore the completed collection from disk")
+	check(GameState.unlocked_hybrids.size() == defs.HYBRID_IDS.size(),
+		"All six discovered hybrids survive save and reload")
+	check(GameState.research_unlocked == expected_research,
+		"Every earned research milestone survives save and reload")
+	check(SaveManager._read(SaveManager.SAVE_PATH).research_unlocked == expected_research,
+		"Validated save stores the exact completed research archive")
+
+	var journal = preload("res://scenes/Journal.tscn").instantiate()
+	add_child(journal)
+	var final_log_visible := false
+	for child in journal.get_node("Root/Scroll/List").get_children():
+		if child is Label and child.text.contains(research.RECORDS["full_collection"].message):
+			final_log_visible = true
+	check(final_log_visible, "Final observatory transmission is visible after recovery")
+	journal.queue_free()
+	SaveManager.reset_game()
+
+
+func _format_forecast_range(values: Array[int]) -> String:
+	if values.is_empty():
+		return ""
+	if values.min() == values.max():
+		return "%d%%" % values.min()
+	return "%d–%d%%" % [values.min(), values.max()]
+
+
+func _test_signal_panel_forecast_display() -> void:
+	GameState.new_game()
+	GameState.rng_seed = 7
+	GameState.rng.seed = 918273
+	GameState.tick = 4
+	GameState.antenna = {"frequency": 3, "amplitude": 0, "phase": 2}
+	GameState.plots[0] = {"plant_id": "moss", "stage": 0, "ticks": 1}
+	GameState.plots[1] = {"plant_id": "moonflower", "stage": 1, "ticks": 2}
+
+	var current_signal: Dictionary = GameState.current_signal()
+	var next_signal: Dictionary = GameState.next_signal()
+	var current_values: Array[int] = []
+	var target_values: Array[int] = []
+	var keep_values: Array[int] = []
+	var retune_values: Array[int] = []
+	for plot in GameState.plots:
+		var pid: String = str(plot["plant_id"])
+		if pid.is_empty() or int(plot["stage"]) >= 2:
+			continue
+		current_values.append(int(round(GameState.current_growth_chance(pid) * 100.0)))
+		target_values.append(int(round(GameState.preview_growth_chance(pid, current_signal) * 100.0)))
+		keep_values.append(int(round(GameState.preview_growth_chance_at_tick(
+			pid, GameState.antenna, GameState.tick + 1) * 100.0)))
+		retune_values.append(int(round(GameState.preview_growth_chance_at_tick(
+			pid, next_signal, GameState.tick + 1) * 100.0)))
+
+	var saved_before := JSON.stringify(GameState.to_dict())
+	var panel = preload("res://components/SignalPanel.tscn").instantiate()
+	add_child(panel)
+	panel.refresh()
+	var displayed: String = panel.get_node("VBox/Growth").text
+	check(displayed.contains("Plot growth: " + _format_forecast_range(current_values)),
+		"Signal panel displays the actual current mixed-garden growth range")
+	check(displayed.contains("\nAt target tuning: " + _format_forecast_range(target_values)),
+		"Signal panel displays the mixed-garden target-tuning forecast")
+	check(displayed.contains("\nNext tick · keep: " + _format_forecast_range(keep_values)
+		+ " / retune: " + _format_forecast_range(retune_values)),
+		"Signal panel distinguishes next-tick keep and retune forecasts")
+	check(JSON.stringify(GameState.to_dict()) == saved_before,
+		"Refreshing visible forecasts leaves all saved garden and RNG state unchanged")
+	panel.queue_free()
+
+
+func _test_newer_save_protection() -> void:
+	var schema := preload("res://data/SaveSchema.gd")
+	SaveManager.reset_game()
+	GameState.fragments = 1
+	check(SaveManager.save_now(), "Write the first valid save before newer-version protection")
+	GameState.fragments = 2
+	check(SaveManager.save_now(), "Rotate a validated save into the recovery backup")
+	var future: Dictionary = SaveManager._read(SaveManager.SAVE_PATH).duplicate(true)
+	future.version = schema.VERSION + 1
+	var future_text := JSON.stringify(future, "  ")
+	check(SaveManager._write(SaveManager.SAVE_PATH, future_text),
+		"Install a simulated newer-version primary save")
+	var backup_before := JSON.stringify(SaveManager._read(SaveManager.BAK_PATH))
+	var game_before := JSON.stringify(GameState.to_dict())
+	check(schema.future_version(future), "Future schema version is distinguished from malformed data")
+	check(not schema.future_version(GameState.to_dict()), "Current schema is not treated as a future save")
+	check(not schema.valid(future), "Future schema is never accepted as a current save")
+	check(not SaveManager.load_game(), "Newer-version primary save is not loaded")
+	check(SaveManager.writes_blocked, "Newer-version save blocks automatic writes")
+	check(SaveManager.recovery_status.contains("newer version"),
+		"Newer-version protection explains why progress is locked")
+	check(JSON.stringify(SaveManager._read(SaveManager.SAVE_PATH)) == JSON.stringify(future),
+		"Newer-version primary save remains byte-for-data unchanged")
+	check(JSON.stringify(SaveManager._read(SaveManager.BAK_PATH)) == backup_before,
+		"Validated recovery backup remains unchanged beside a newer save")
+	check(JSON.stringify(GameState.to_dict()) == game_before,
+		"Refusing a newer save leaves the in-memory garden unchanged")
+	check(not SaveManager.save_now(), "Blocked newer-version save cannot be overwritten")
+	SaveManager.reset_game()
