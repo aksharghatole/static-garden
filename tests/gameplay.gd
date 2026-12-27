@@ -107,6 +107,7 @@ func _ready() -> void:
 	_test_research()
 	_test_failed_growth_does_not_unlock_research()
 	_test_research_backup_recovery()
+	_test_full_collection_research_persistence()
 	if failures == 0:
 		print("Gameplay regression tests passed")
 	get_tree().quit(0 if failures == 0 else 1)
@@ -716,3 +717,62 @@ func _test_failed_growth_does_not_unlock_research() -> void:
 		"Failed growth does not unlock the first perfect-transmission milestone")
 	check(not GameState.research_unlocked.has("species_resonance"),
 		"Failed growth does not unlock the species-affinity milestone")
+
+
+func _test_full_collection_research_persistence() -> void:
+	var defs := preload("res://data/plants.gd")
+	var research := preload("res://data/Research.gd")
+	var probe := RandomNumberGenerator.new()
+	var winning_seed := -1
+	for candidate in range(1000):
+		probe.seed = candidate
+		if probe.randf() < GameState.HYBRID_CHANCE:
+			winning_seed = candidate
+			break
+	check(winning_seed >= 0, "Find deterministic successful hybrid discovery roll")
+	if winning_seed < 0:
+		return
+
+	SaveManager.reset_game()
+	for hybrid in defs.HYBRID_IDS:
+		var parents: Array = defs.get_plant(hybrid)["parents"]
+		for parent in parents:
+			GameState.unlock_plant(parent)
+		GameState.plots.clear()
+		for _plot_index in range(GameState.PLOT_COUNT):
+			GameState.plots.append({"plant_id": "", "stage": 0, "ticks": 0})
+		GameState.plots[0] = {"plant_id": parents[0], "stage": 2, "ticks": 0}
+		GameState.plots[3] = {"plant_id": parents[1], "stage": 2, "ticks": 0}
+		GameState.rng.seed = winning_seed
+		GameState.harvest(0)
+		check(GameState.unlocked_hybrids.has(hybrid),
+			"Real parent harvest discovers and records " + hybrid)
+
+	check(GameState.unlocked_hybrids.size() == defs.HYBRID_IDS.size(),
+		"All six distinct hybrids can be collected in one campaign")
+	check(GameState.research_unlocked.has("first_hybrid"),
+		"First hybrid milestone unlocks during collection")
+	check(GameState.research_unlocked.has("full_collection"),
+		"Completing the six-hybrid collection unlocks the final archive record")
+	check(GameState.research_unlocked.count("full_collection") == 1,
+		"Final collection milestone is recorded only once")
+	check(SaveManager.save_now(), "Persist the completed hybrid collection and research archive")
+	var expected_research: Array = GameState.research_unlocked.duplicate()
+	GameState.new_game()
+	check(SaveManager.load_game(), "Restore the completed collection from disk")
+	check(GameState.unlocked_hybrids.size() == defs.HYBRID_IDS.size(),
+		"All six discovered hybrids survive save and reload")
+	check(GameState.research_unlocked == expected_research,
+		"Every earned research milestone survives save and reload")
+	check(SaveManager._read(SaveManager.SAVE_PATH).research_unlocked == expected_research,
+		"Validated save stores the exact completed research archive")
+
+	var journal = preload("res://scenes/Journal.tscn").instantiate()
+	add_child(journal)
+	var final_log_visible := false
+	for child in journal.get_node("Root/Scroll/List").get_children():
+		if child is Label and child.text.contains(research.RECORDS["full_collection"].message):
+			final_log_visible = true
+	check(final_log_visible, "Final observatory transmission is visible after recovery")
+	journal.queue_free()
+	SaveManager.reset_game()
