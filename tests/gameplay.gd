@@ -110,6 +110,7 @@ func _ready() -> void:
 	_test_research_backup_recovery()
 	_test_full_collection_research_persistence()
 	_test_newer_save_protection()
+	_test_unknown_species_rejected()
 	if failures == 0:
 		print("Gameplay regression tests passed")
 	get_tree().quit(0 if failures == 0 else 1)
@@ -860,3 +861,14 @@ func _test_newer_save_protection() -> void:
 		"Refusing a newer save leaves the in-memory garden unchanged")
 	check(not SaveManager.save_now(), "Blocked newer-version save cannot be overwritten")
 	SaveManager.reset_game()
+
+
+func _test_unknown_species_rejected() -> void:
+	GameState.new_game()
+	var before := JSON.stringify(GameState.to_dict())
+	check(not GameState.can_plant(0, "unknown_seed"), "Unknown species cannot be planted even when queried directly")
+	GameState.unlock_plant("unknown_seed")
+	check(not GameState.unlocked_plants.has("unknown_seed"), "Unknown species cannot enter the unlocked seed collection")
+	check(JSON.stringify(GameState.to_dict()) == before, "Rejecting an unknown species leaves the garden and save state unchanged")
+	check(not GameState.plant(0, "unknown_seed"), "Unknown species cannot bypass the catalog through planting")
+	check(GameState.plots[0]["plant_id"] == "", "Rejected unknown planting leaves its plot empty")
