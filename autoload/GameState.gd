@@ -107,6 +107,8 @@ func adjust_antenna(axis: String, delta: int) -> void:
 func can_plant(plot_index: int, plant_id: String) -> bool:
 	if plot_index < 0 or plot_index >= plots.size():
 		return false
+	if not PLANT_DEFS.ALL_IDS.has(plant_id) and not PLANT_DEFS.HYBRID_IDS.has(plant_id):
+		return false
 	if plots[plot_index]["plant_id"] != "":
 		return false
 	if not unlocked_plants.has(plant_id):
@@ -213,6 +215,8 @@ func harvest(plot_index: int) -> void:
 	SignalBus.model_changed.emit()
 
 func unlock_plant(plant_id: String) -> void:
+	if not PLANT_DEFS.ALL_IDS.has(plant_id) and not PLANT_DEFS.HYBRID_IDS.has(plant_id):
+		return
 	if not unlocked_plants.has(plant_id):
 		unlocked_plants.append(plant_id)
 		update_collection_research()
