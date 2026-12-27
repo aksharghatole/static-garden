@@ -109,6 +109,7 @@ func _ready() -> void:
 	_test_failed_growth_does_not_unlock_research()
 	_test_research_backup_recovery()
 	_test_full_collection_research_persistence()
+	_test_newer_save_protection()
 	if failures == 0:
 		print("Gameplay regression tests passed")
 	get_tree().quit(0 if failures == 0 else 1)
@@ -828,3 +829,34 @@ func _test_signal_panel_forecast_display() -> void:
 	check(JSON.stringify(GameState.to_dict()) == saved_before,
 		"Refreshing visible forecasts leaves all saved garden and RNG state unchanged")
 	panel.queue_free()
+
+
+func _test_newer_save_protection() -> void:
+	var schema := preload("res://data/SaveSchema.gd")
+	SaveManager.reset_game()
+	GameState.fragments = 1
+	check(SaveManager.save_now(), "Write the first valid save before newer-version protection")
+	GameState.fragments = 2
+	check(SaveManager.save_now(), "Rotate a validated save into the recovery backup")
+	var future: Dictionary = SaveManager._read(SaveManager.SAVE_PATH).duplicate(true)
+	future.version = schema.VERSION + 1
+	var future_text := JSON.stringify(future, "  ")
+	check(SaveManager._write(SaveManager.SAVE_PATH, future_text),
+		"Install a simulated newer-version primary save")
+	var backup_before := JSON.stringify(SaveManager._read(SaveManager.BAK_PATH))
+	var game_before := JSON.stringify(GameState.to_dict())
+	check(schema.future_version(future), "Future schema version is distinguished from malformed data")
+	check(not schema.future_version(GameState.to_dict()), "Current schema is not treated as a future save")
+	check(not schema.valid(future), "Future schema is never accepted as a current save")
+	check(not SaveManager.load_game(), "Newer-version primary save is not loaded")
+	check(SaveManager.writes_blocked, "Newer-version save blocks automatic writes")
+	check(SaveManager.recovery_status.contains("newer version"),
+		"Newer-version protection explains why progress is locked")
+	check(JSON.stringify(SaveManager._read(SaveManager.SAVE_PATH)) == JSON.stringify(future),
+		"Newer-version primary save remains byte-for-data unchanged")
+	check(JSON.stringify(SaveManager._read(SaveManager.BAK_PATH)) == backup_before,
+		"Validated recovery backup remains unchanged beside a newer save")
+	check(JSON.stringify(GameState.to_dict()) == game_before,
+		"Refusing a newer save leaves the in-memory garden unchanged")
+	check(not SaveManager.save_now(), "Blocked newer-version save cannot be overwritten")
+	SaveManager.reset_game()
