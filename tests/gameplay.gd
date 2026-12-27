@@ -25,6 +25,7 @@ func _ready() -> void:
 	_test_proposed_tuning_preview()
 	_test_partial_and_clamped_tuning_preview()
 	_test_mixed_garden_forecast_replay()
+	_test_signal_panel_forecast_display()
 	# Find a deterministic RNG draw that distinguishes 35% from 85% growth.
 	var probe := RandomNumberGenerator.new()
 	var seed_value: int = -1
@@ -776,3 +777,54 @@ func _test_full_collection_research_persistence() -> void:
 	check(final_log_visible, "Final observatory transmission is visible after recovery")
 	journal.queue_free()
 	SaveManager.reset_game()
+
+
+func _format_forecast_range(values: Array[int]) -> String:
+	if values.is_empty():
+		return ""
+	if values.min() == values.max():
+		return "%d%%" % values.min()
+	return "%d–%d%%" % [values.min(), values.max()]
+
+
+func _test_signal_panel_forecast_display() -> void:
+	GameState.new_game()
+	GameState.rng_seed = 7
+	GameState.rng.seed = 918273
+	GameState.tick = 4
+	GameState.antenna = {"frequency": 3, "amplitude": 0, "phase": 2}
+	GameState.plots[0] = {"plant_id": "moss", "stage": 0, "ticks": 1}
+	GameState.plots[1] = {"plant_id": "moonflower", "stage": 1, "ticks": 2}
+
+	var current_signal: Dictionary = GameState.current_signal()
+	var next_signal: Dictionary = GameState.next_signal()
+	var current_values: Array[int] = []
+	var target_values: Array[int] = []
+	var keep_values: Array[int] = []
+	var retune_values: Array[int] = []
+	for plot in GameState.plots:
+		var pid: String = str(plot["plant_id"])
+		if pid.is_empty() or int(plot["stage"]) >= 2:
+			continue
+		current_values.append(int(round(GameState.current_growth_chance(pid) * 100.0)))
+		target_values.append(int(round(GameState.preview_growth_chance(pid, current_signal) * 100.0)))
+		keep_values.append(int(round(GameState.preview_growth_chance_at_tick(
+			pid, GameState.antenna, GameState.tick + 1) * 100.0)))
+		retune_values.append(int(round(GameState.preview_growth_chance_at_tick(
+			pid, next_signal, GameState.tick + 1) * 100.0)))
+
+	var saved_before := JSON.stringify(GameState.to_dict())
+	var panel = preload("res://components/SignalPanel.tscn").instantiate()
+	add_child(panel)
+	panel.refresh()
+	var displayed: String = panel.get_node("VBox/Growth").text
+	check(displayed.contains("Plot growth: " + _format_forecast_range(current_values)),
+		"Signal panel displays the actual current mixed-garden growth range")
+	check(displayed.contains("\nAt target tuning: " + _format_forecast_range(target_values)),
+		"Signal panel displays the mixed-garden target-tuning forecast")
+	check(displayed.contains("\nNext tick · keep: " + _format_forecast_range(keep_values)
+		+ " / retune: " + _format_forecast_range(retune_values)),
+		"Signal panel distinguishes next-tick keep and retune forecasts")
+	check(JSON.stringify(GameState.to_dict()) == saved_before,
+		"Refreshing visible forecasts leaves all saved garden and RNG state unchanged")
+	panel.queue_free()
