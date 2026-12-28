@@ -819,6 +819,17 @@ func _test_signal_panel_forecast_display() -> void:
 	add_child(panel)
 	panel.refresh()
 	var displayed: String = panel.get_node("VBox/Growth").text
+	check(displayed.contains("By plot: "), "Signal panel identifies individual growing plots")
+	for index in GameState.plots.size():
+		var plot: Dictionary = GameState.plots[index]
+		var plant_id: String = str(plot["plant_id"])
+		if plant_id == "" or int(plot["stage"]) >= 2:
+			continue
+		var expected_plot_chance := int(round(GameState.current_growth_chance(plant_id) * 100.0))
+		check(displayed.contains("P%d %s %d%%" % [index + 1, PLANT_DEFS.display_name(plant_id), expected_plot_chance]),
+			"Per-plot forecast matches actual growth rules for plot %d" % (index + 1))
+	check(not displayed.contains("P3 ") and not displayed.contains("P6 "),
+		"Empty and mature plots are excluded from growth forecasts")
 	check(displayed.contains("Plot growth: " + _format_forecast_range(current_values)),
 		"Signal panel displays the actual current mixed-garden growth range")
 	check(displayed.contains("\nAt target tuning: " + _format_forecast_range(target_values)),
