@@ -796,6 +796,7 @@ func _test_signal_panel_forecast_display() -> void:
 	GameState.antenna = {"frequency": 3, "amplitude": 0, "phase": 2}
 	GameState.plots[0] = {"plant_id": "moss", "stage": 0, "ticks": 1}
 	GameState.plots[1] = {"plant_id": "moonflower", "stage": 1, "ticks": 2}
+	GameState.plots[2] = {"plant_id": "fern", "stage": 2, "ticks": 0}
 
 	var current_signal: Dictionary = GameState.current_signal()
 	var next_signal: Dictionary = GameState.next_signal()
