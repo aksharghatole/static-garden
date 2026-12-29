@@ -910,6 +910,6 @@ func _test_forecast_matrix_rng_isolation() -> void:
 						check(predicted >= 0.35 and predicted <= 0.85,
 							"Forecast stays within growth bounds: " + plant_id)
 					check(GameState.rng.state == rng_before,
-						"Forecast does not consume gameplay RNG: " + plant_id)
+						"Forecast does not consume gameplay RNG: " + str(plant_id))
 					check(JSON.stringify(GameState.to_dict()) == state_before,
-						"Forecast does not mutate saved garden state: " + plant_id)
+						"Forecast does not mutate saved garden state: " + str(plant_id))
