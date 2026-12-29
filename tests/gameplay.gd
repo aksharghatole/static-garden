@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_signal_seed_reload_matrix()
 	_test_growth_probability_preview()
 	_test_species_affinities()
+	_test_forecast_matrix_rng_isolation()
 	_test_mixed_garden_tuning_strategies()
 	_test_proposed_tuning_preview()
 	_test_partial_and_clamped_tuning_preview()
@@ -884,3 +885,44 @@ func _test_unknown_species_rejected() -> void:
 	check(JSON.stringify(GameState.to_dict()) == before, "Rejecting an unknown species leaves the garden and save state unchanged")
 	check(not GameState.plant(0, "unknown_seed"), "Unknown species cannot bypass the catalog through planting")
 	check(GameState.plots[0]["plant_id"] == "", "Rejected unknown planting leaves its plot empty")
+
+
+func _test_forecast_matrix_rng_isolation() -> void:
+	# Exhaustively compare every species forecast against the growth rule for each
+	# dial combination and each point in the deterministic broadcast cycle.
+	var ids: Array = PLANT_DEFS.ALL_IDS + PLANT_DEFS.HYBRID_IDS
+	GameState.new_game()
+	GameState.rng_seed = 23
+	GameState.rng.seed = 8675309
+	for signal_tick in range(GameState.SIGNAL_CYCLE.size()):
+		GameState.tick = signal_tick
+		for frequency in range(GameState.ANTENNA_MAX + 1):
+			for amplitude in range(GameState.ANTENNA_MAX + 1):
+				for phase in range(GameState.ANTENNA_MAX + 1):
+					var proposed := {
+						"frequency": frequency,
+						"amplitude": amplitude,
+						"phase": phase,
+					}
+					GameState.antenna = proposed.duplicate()
+					var state_before := JSON.stringify(GameState.to_dict())
+					var rng_before := GameState.rng.state
+					var broadcast_match := GameState.tuning_match_for(
+						GameState.signal_at_tick(signal_tick), proposed
+					)
+					for plant_index in range(ids.size()):
+						var plant_id: String = str(ids[plant_index])
+						var predicted := GameState.preview_growth_chance_at_tick(
+							plant_id, proposed, signal_tick
+						)
+						var actual_rule := GameState.growth_chance_for(plant_id, broadcast_match)
+						check(is_equal_approx(predicted, actual_rule),
+							"Forecast matches growth rule: %s / tick %d / %d-%d-%d" % [
+								plant_id, signal_tick, frequency, amplitude, phase
+							])
+						check(predicted >= 0.35 and predicted <= 0.85,
+							"Forecast stays within growth bounds: " + plant_id)
+					check(GameState.rng.state == rng_before,
+						"Forecast does not consume gameplay RNG: " + str(plant_id))
+					check(JSON.stringify(GameState.to_dict()) == state_before,
+						"Forecast does not mutate saved garden state: " + str(plant_id))
