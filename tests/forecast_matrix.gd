@@ -56,14 +56,14 @@ func _test_seeded_signal_cycle_survives_reload() -> void:
 	var signatures: Array[String] = []
 
 	for offset in range(GameState.SIGNAL_CYCLE.size()):
-		var signal: Dictionary = GameState.signal_at_tick(offset)
+		var broadcast: Dictionary = GameState.signal_at_tick(offset)
 		var signature := "%d:%d:%d" % [
-			int(signal.frequency), int(signal.amplitude), int(signal.phase)
+			int(broadcast.frequency), int(broadcast.amplitude), int(broadcast.phase)
 		]
 		expected.append(signature)
 		if not signatures.has(signature):
 			signatures.append(signature)
-		_check(GameState.signal_at_tick(offset + GameState.SIGNAL_CYCLE.size()) == signal,
+		_check(GameState.signal_at_tick(offset + GameState.SIGNAL_CYCLE.size()) == broadcast,
 			"Seeded broadcast repeats only at the declared full-cycle boundary")
 
 	_check(signatures.size() == GameState.SIGNAL_CYCLE.size(),
