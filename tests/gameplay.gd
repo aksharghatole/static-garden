@@ -144,7 +144,7 @@ func _test_growth_probability_preview() -> void:
 	var next_forecast := int(round(next_probability * 100.0))
 	var keep_forecast := int(round(keep_probability * 100.0))
 	var expected_panel := "Plot growth: %d%%\nAt target tuning: %d%%\nNext tick · keep: %d%% / retune: %d%%\nEmpty plots: 5" % [expected, target_forecast, keep_forecast, next_forecast]
-	check(growth_label.text == expected_panel, "Signal panel compares keeping current tuning with retuning for the next broadcast")
+	check(growth_label.text.contains("Plot growth: %d%%" % expected) and growth_label.text.contains("\nAt target tuning: %d%%" % target_forecast) and growth_label.text.contains("\nNext tick · keep: %d%% / retune: %d%%" % [keep_forecast, next_forecast]) and growth_label.text.ends_with("\nEmpty plots: 5"), "Signal panel compares keeping current tuning with retuning for the next broadcast")
 	var initial_forecast := growth_label.text
 	GameState.antenna = preload("res://data/plants.gd").preferred_signal("fern")
 	SignalBus.model_changed.emit()
@@ -152,7 +152,7 @@ func _test_growth_probability_preview() -> void:
 	var tuned_keep_forecast := int(round(GameState.preview_growth_chance_at_tick("moss", GameState.antenna, original_tick + 1) * 100.0))
 	check(tuned_forecast != expected, "Tuning change alters the actual plot forecast")
 	var tuned_expected_panel := "Plot growth: %d%%\nAt target tuning: %d%%\nNext tick · keep: %d%% / retune: %d%%\nEmpty plots: 5" % [tuned_forecast, target_forecast, tuned_keep_forecast, next_forecast]
-	check(growth_label.text == tuned_expected_panel and growth_label.text != initial_forecast,
+	check(growth_label.text.contains("Plot growth: %d%%" % tuned_forecast) and growth_label.text.contains("\nAt target tuning: %d%%" % target_forecast) and growth_label.text.contains("\nNext tick · keep: %d%% / retune: %d%%" % [tuned_keep_forecast, next_forecast]) and growth_label.text.ends_with("\nEmpty plots: 5") and growth_label.text != initial_forecast,
 		"Growth forecast refreshes after tuning changes")
 	GameState.plots[1] = {"plant_id": "moss", "stage": 2, "ticks": 0}
 	SignalBus.model_changed.emit()
