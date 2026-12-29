@@ -1,11 +1,14 @@
 extends Control
 
+const PLANT_DEFS := preload("res://data/plants.gd")
+
 @onready var target_label: Label = $VBox/Target
 @onready var next_label: Label = $VBox/Next
 @onready var match_label: Label = $VBox/Match
 @onready var growth_label: Label = $VBox/Growth
 
 func refresh() -> void:
+	growth_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var t: Dictionary = GameState.current_signal()
 	var next: Dictionary = GameState.next_signal()
 	var strength := int(round(GameState.signal_match_strength() * 100.0))
@@ -18,16 +21,26 @@ func refresh() -> void:
 	var proposed_chances: Array[int] = []
 	var next_current_chances: Array[int] = []
 	var next_chances: Array[int] = []
-	for plot in GameState.plots:
-		if plot["plant_id"] == "":
+	var plot_forecasts: Array[String] = []
+	for index in GameState.plots.size():
+		var plot: Dictionary = GameState.plots[index]
+		var plant_id: String = str(plot["plant_id"])
+		if plant_id == "":
 			empty_count += 1
-		if plot["plant_id"] != "" and int(plot["stage"]) >= 2:
+			continue
+		if int(plot["stage"]) >= 2:
 			mature_count += 1
-		if plot["plant_id"] != "" and int(plot["stage"]) < 2:
-			chances.append(int(round(GameState.current_growth_chance(plot["plant_id"]) * 100.0)))
-			proposed_chances.append(int(round(GameState.preview_growth_chance(plot["plant_id"], t) * 100.0)))
-			next_current_chances.append(int(round(GameState.preview_growth_chance_at_tick(plot["plant_id"], GameState.antenna, GameState.tick + 1) * 100.0)))
-			next_chances.append(int(round(GameState.preview_growth_chance_at_tick(plot["plant_id"], next, GameState.tick + 1) * 100.0)))
+			continue
+		var current_chance := int(round(GameState.current_growth_chance(plant_id) * 100.0))
+		var signal_match := int(round(GameState.signal_match_strength() * 100.0))
+		var affinity_match := int(round(GameState.tuning_match(PLANT_DEFS.preferred_signal(plant_id)) * 100.0))
+		chances.append(current_chance)
+		proposed_chances.append(int(round(GameState.preview_growth_chance(plant_id, t) * 100.0)))
+		next_current_chances.append(int(round(GameState.preview_growth_chance_at_tick(plant_id, GameState.antenna, GameState.tick + 1) * 100.0)))
+		next_chances.append(int(round(GameState.preview_growth_chance_at_tick(plant_id, next, GameState.tick + 1) * 100.0)))
+		plot_forecasts.append("P%d %s %d%% (signal %d%% · species %d%%)" % [
+			index + 1, PLANT_DEFS.display_name(plant_id), current_chance, signal_match, affinity_match
+		])
 	if chances.is_empty():
 		if mature_count > 0 and empty_count > 0:
 			growth_label.text = "Harvest mature plants or plant more seeds"
@@ -44,6 +57,8 @@ func refresh() -> void:
 		var keep_forecast: String = "%d%%" % next_current_chances.min() if next_current_chances.min() == next_current_chances.max() else "%d–%d%%" % [next_current_chances.min(), next_current_chances.max()]
 		var retune_forecast: String = "%d%%" % next_chances.min() if next_chances.min() == next_chances.max() else "%d–%d%%" % [next_chances.min(), next_chances.max()]
 		growth_label.text += "\nNext tick · keep: %s / retune: %s" % [keep_forecast, retune_forecast]
+	if not plot_forecasts.is_empty():
+		growth_label.text += "\nBy plot: " + " · ".join(plot_forecasts)
 	if not chances.is_empty() and mature_count > 0:
 		growth_label.text += "\nReady to harvest: %d" % mature_count
 	if not chances.is_empty() and empty_count > 0:

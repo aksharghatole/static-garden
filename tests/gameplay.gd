@@ -145,7 +145,7 @@ func _test_growth_probability_preview() -> void:
 	var next_forecast := int(round(next_probability * 100.0))
 	var keep_forecast := int(round(keep_probability * 100.0))
 	var expected_panel := "Plot growth: %d%%\nAt target tuning: %d%%\nNext tick · keep: %d%% / retune: %d%%\nEmpty plots: 5" % [expected, target_forecast, keep_forecast, next_forecast]
-	check(growth_label.text == expected_panel, "Signal panel compares keeping current tuning with retuning for the next broadcast")
+	check(growth_label.text.contains("Plot growth: %d%%" % expected) and growth_label.text.contains("\nAt target tuning: %d%%" % target_forecast) and growth_label.text.contains("\nNext tick · keep: %d%% / retune: %d%%" % [keep_forecast, next_forecast]) and growth_label.text.ends_with("\nEmpty plots: 5"), "Signal panel compares keeping current tuning with retuning for the next broadcast")
 	var initial_forecast := growth_label.text
 	GameState.antenna = preload("res://data/plants.gd").preferred_signal("fern")
 	SignalBus.model_changed.emit()
@@ -153,7 +153,7 @@ func _test_growth_probability_preview() -> void:
 	var tuned_keep_forecast := int(round(GameState.preview_growth_chance_at_tick("moss", GameState.antenna, original_tick + 1) * 100.0))
 	check(tuned_forecast != expected, "Tuning change alters the actual plot forecast")
 	var tuned_expected_panel := "Plot growth: %d%%\nAt target tuning: %d%%\nNext tick · keep: %d%% / retune: %d%%\nEmpty plots: 5" % [tuned_forecast, target_forecast, tuned_keep_forecast, next_forecast]
-	check(growth_label.text == tuned_expected_panel and growth_label.text != initial_forecast,
+	check(growth_label.text.contains("Plot growth: %d%%" % tuned_forecast) and growth_label.text.contains("\nAt target tuning: %d%%" % target_forecast) and growth_label.text.contains("\nNext tick · keep: %d%% / retune: %d%%" % [tuned_keep_forecast, next_forecast]) and growth_label.text.ends_with("\nEmpty plots: 5") and growth_label.text != initial_forecast,
 		"Growth forecast refreshes after tuning changes")
 	GameState.plots[1] = {"plant_id": "moss", "stage": 2, "ticks": 0}
 	SignalBus.model_changed.emit()
@@ -797,6 +797,7 @@ func _test_signal_panel_forecast_display() -> void:
 	GameState.antenna = {"frequency": 3, "amplitude": 0, "phase": 2}
 	GameState.plots[0] = {"plant_id": "moss", "stage": 0, "ticks": 1}
 	GameState.plots[1] = {"plant_id": "moonflower", "stage": 1, "ticks": 2}
+	GameState.plots[2] = {"plant_id": "fern", "stage": 2, "ticks": 0}
 
 	var current_signal: Dictionary = GameState.current_signal()
 	var next_signal: Dictionary = GameState.next_signal()
@@ -820,6 +821,17 @@ func _test_signal_panel_forecast_display() -> void:
 	add_child(panel)
 	panel.refresh()
 	var displayed: String = panel.get_node("VBox/Growth").text
+	check(displayed.contains("By plot: "), "Signal panel identifies individual growing plots")
+	for index in GameState.plots.size():
+		var plot: Dictionary = GameState.plots[index]
+		var plant_id: String = str(plot["plant_id"])
+		if plant_id == "" or int(plot["stage"]) >= 2:
+			continue
+		var expected_plot_chance := int(round(GameState.current_growth_chance(plant_id) * 100.0))
+		check(displayed.contains("P%d %s %d%%" % [index + 1, PLANT_DEFS.display_name(plant_id), expected_plot_chance]),
+			"Per-plot forecast matches actual growth rules for plot %d" % (index + 1))
+	check(not displayed.contains("P3 ") and not displayed.contains("P6 "),
+		"Empty and mature plots are excluded from growth forecasts")
 	check(displayed.contains("Plot growth: " + _format_forecast_range(current_values)),
 		"Signal panel displays the actual current mixed-garden growth range")
 	check(displayed.contains("\nAt target tuning: " + _format_forecast_range(target_values)),
