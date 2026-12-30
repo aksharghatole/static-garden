@@ -493,6 +493,15 @@ func _test_research() -> void:
 	bad.research_unlocked.append("unknown")
 	check(not schema.valid(bad), "Unknown research ID rejected")
 	bad = GameState.to_dict()
+	bad.research_unlocked = ["first_lock", "first_lock"]
+	check(not schema.valid(bad), "Duplicate research milestones are rejected")
+	bad = GameState.to_dict()
+	bad.research_unlocked = ["first_lock", 7]
+	check(not schema.valid(bad), "Non-string research archive entries are rejected")
+	bad = GameState.to_dict()
+	bad.research_unlocked = {}
+	check(not schema.valid(bad), "Non-array research archive is rejected")
+	bad = GameState.to_dict()
 	bad.erase("research_unlocked")
 	check(not schema.valid(bad), "V2 requires research field")
 	check(SaveManager.save_now(), "Save migrated archive")
