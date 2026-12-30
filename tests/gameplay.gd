@@ -106,6 +106,7 @@ func _ready() -> void:
 	_test_audio()
 	_test_save_recovery()
 	_test_research()
+	_test_research_archive_journal_idempotency()
 	_test_failed_growth_does_not_unlock_research()
 	_test_research_backup_recovery()
 	_test_full_collection_research_persistence()
@@ -884,3 +885,25 @@ func _test_unknown_species_rejected() -> void:
 	check(JSON.stringify(GameState.to_dict()) == before, "Rejecting an unknown species leaves the garden and save state unchanged")
 	check(not GameState.plant(0, "unknown_seed"), "Unknown species cannot bypass the catalog through planting")
 	check(GameState.plots[0]["plant_id"] == "", "Rejected unknown planting leaves its plot empty")
+
+
+func _test_research_archive_journal_idempotency() -> void:
+	var research := preload("res://data/Research.gd")
+	GameState.new_game()
+	for research_id in research.IDS:
+		GameState.unlock_research(research_id, false)
+		GameState.unlock_research(research_id, false)
+	check(GameState.research_unlocked == research.IDS,
+		"Every observatory milestone is recorded once, in archive order")
+
+	var journal = preload("res://scenes/Journal.tscn").instantiate()
+	add_child(journal)
+	for research_id in research.IDS:
+		var record: Dictionary = research.RECORDS[research_id]
+		var visible_count := 0
+		for child in journal.get_node("Root/Scroll/List").get_children():
+			if child is Label and child.text.contains(record.message):
+				visible_count += 1
+		check(visible_count == 1,
+			"Unlocked observatory log appears exactly once: " + research_id)
+	journal.queue_free()
