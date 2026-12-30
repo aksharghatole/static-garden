@@ -322,10 +322,27 @@ func _test_save_recovery() -> void:
 	check(not schema.valid(malformed), "Reject invalid antenna data")
 	var temporary := GameState.to_dict()
 	temporary.fragments = 73
+	var temporary_tick: int = GameState.tick
+	var temporary_signal := GameState.current_signal()
+	var temporary_next_signal := GameState.next_signal()
+	var temporary_rng_state: int = GameState.rng.state
+	var expected_temporary_draw := GameState.rng.randf()
+	GameState.rng.state = temporary_rng_state
 	check(SaveManager._write(SaveManager.TMP_PATH, JSON.stringify(temporary)), "Prepare complete temporary save")
 	check(SaveManager._write(SaveManager.SAVE_PATH, "{}"), "Simulate missing primary data")
 	check(SaveManager.load_game(), "Recover complete temporary save")
 	check(GameState.fragments == 73, "Temporary progress retained")
+	check(GameState.tick == temporary_tick, "Temporary recovery retains the exact garden turn")
+	check(GameState.current_signal() == temporary_signal and GameState.next_signal() == temporary_next_signal,
+		"Temporary recovery retains the deterministic current and next broadcasts")
+	check(GameState.rng.state == temporary_rng_state,
+		"Temporary recovery restores the exact gameplay RNG state")
+	check(is_equal_approx(GameState.rng.randf(), expected_temporary_draw),
+		"Temporary recovery preserves the next growth and breeding random draw")
+	check(not FileAccess.file_exists(SaveManager.TMP_PATH),
+		"Recovered temporary save is promoted out of the temporary path")
+	check(SaveManager.recovery_status == "Garden recovered from an earlier save.",
+		"Temporary recovery reports that the interrupted save was recovered")
 	var future := GameState.to_dict()
 	future.version = 3
 	check(SaveManager._write(SaveManager.SAVE_PATH, JSON.stringify(future)), "Prepare newer version save")
