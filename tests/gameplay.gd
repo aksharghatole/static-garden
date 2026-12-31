@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_signal_seed_reload_matrix()
 	_test_growth_probability_preview()
 	_test_species_affinities()
+	_test_mixed_species_live_growth_matches_forecasts()
 	_test_mixed_garden_tuning_strategies()
 	_test_proposed_tuning_preview()
 	_test_partial_and_clamped_tuning_preview()
@@ -415,6 +416,35 @@ func _test_species_affinities() -> void:
 	check(GameState.current_growth_chance("moss") > GameState.current_growth_chance("orchid"), "Low tuning favors moss")
 	GameState.antenna = {"frequency": 3, "amplitude": 3, "phase": 3}
 	check(GameState.current_growth_chance("orchid") > GameState.current_growth_chance("moss"), "High tuning favors orchid")
+
+
+func _test_mixed_species_live_growth_matches_forecasts() -> void:
+	# A mixed garden must resolve each plot with its own species affinity while
+		# consuming exactly one growth draw per immature occupied plot.
+	var ids: Array = PLANT_DEFS.ALL_IDS + PLANT_DEFS.HYBRID_IDS
+	GameState.new_game()
+	GameState.rng_seed = 11
+	GameState.tick = 3
+	GameState.antenna = {"frequency": 1, "amplitude": 2, "phase": 0}
+	GameState.rng.seed = 13579
+	var probe := RandomNumberGenerator.new()
+	probe.seed = 13579
+	var expected_growth: Array[bool] = []
+	for index in range(GameState.PLOT_COUNT):
+		var plant_id: String = str(ids[index])
+		GameState.unlock_plant(plant_id)
+		GameState.plots[index] = {"plant_id": plant_id, "stage": 0, "ticks": 0}
+		var predicted := GameState.current_growth_chance(plant_id)
+		expected_growth.append(probe.randf() <= predicted)
+	var expected_rng_state := probe.state
+	GameState.advance_tick()
+	for index in range(GameState.PLOT_COUNT):
+		var actual_growth := int(GameState.plots[index]["ticks"]) == 1
+		check(actual_growth == expected_growth[index],
+			"Mixed plot live growth matches its own forecast: " + str(ids[index]))
+	check(GameState.rng.state == expected_rng_state,
+		"Mixed garden consumes exactly one growth draw per immature occupied plot")
+	check(GameState.tick == 4, "Mixed garden advances the shared broadcast exactly once")
 
 func _test_research() -> void:
 	var schema := preload("res://data/SaveSchema.gd")
