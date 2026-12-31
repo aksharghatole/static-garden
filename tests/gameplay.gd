@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_signal_seed_reload_matrix()
 	_test_growth_probability_preview()
 	_test_species_affinities()
+	_test_affinity_penalty_monotonicity()
 	_test_mixed_garden_tuning_strategies()
 	_test_proposed_tuning_preview()
 	_test_partial_and_clamped_tuning_preview()
@@ -941,3 +942,23 @@ func _test_research_archive_journal_idempotency() -> void:
 		check(visible_count == 1,
 			"Unlocked observatory log appears exactly once: " + research_id)
 	journal.queue_free()
+
+func _test_affinity_penalty_monotonicity() -> void:
+	# Moving one dial farther from a species' preferred value must never
+	# improve its affinity contribution while the other two axes stay matched.
+	for plant_id in PLANT_DEFS.ALL_IDS + PLANT_DEFS.HYBRID_IDS:
+		var preferred: Dictionary = PLANT_DEFS.preferred_signal(plant_id)
+		for axis in ["frequency", "amplitude", "phase"]:
+			for direction in [-1, 1]:
+				var previous_chance := 0.85
+				for distance in range(1, GameState.ANTENNA_MAX + 1):
+					var dial_value: int = int(preferred[axis]) + direction * distance
+					if dial_value < 0 or dial_value > GameState.ANTENNA_MAX:
+						continue
+					var candidate: Dictionary = preferred.duplicate()
+					candidate[axis] = dial_value
+					GameState.antenna = candidate
+					var chance := GameState.growth_chance_for(plant_id, 0.5)
+					check(chance <= previous_chance and chance >= 0.35,
+						"Affinity cost is monotonic and viable for %s on %s at distance %d" % [plant_id, axis, distance])
+					previous_chance = chance
