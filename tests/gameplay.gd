@@ -950,7 +950,8 @@ func _test_affinity_penalty_monotonicity() -> void:
 		var preferred: Dictionary = PLANT_DEFS.preferred_signal(plant_id)
 		for axis in ["frequency", "amplitude", "phase"]:
 			for direction in [-1, 1]:
-				var previous_chance := 0.85
+				GameState.antenna = preferred.duplicate()
+				var previous_chance := GameState.growth_chance_for(plant_id, 0.5)
 				for distance in range(1, GameState.ANTENNA_MAX + 1):
 					var dial_value: int = int(preferred[axis]) + direction * distance
 					if dial_value < 0 or dial_value > GameState.ANTENNA_MAX:
