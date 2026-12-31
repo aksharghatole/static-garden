@@ -661,7 +661,7 @@ func _test_species_affinity_axis_matrix() -> void:
 		for axis in ["frequency", "amplitude", "phase"]:
 			for delta in [-1, 1]:
 				var candidate: Dictionary = preferred.duplicate()
-				var value := int(candidate[axis]) + delta
+				var value: int = int(candidate[axis]) + delta
 				if value < 0 or value > GameState.ANTENNA_MAX:
 					continue
 				candidate[axis] = value
