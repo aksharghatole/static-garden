@@ -420,7 +420,7 @@ func _test_species_affinities() -> void:
 
 func _test_mixed_species_live_growth_matches_forecasts() -> void:
 	# A mixed garden must resolve each plot with its own species affinity while
-		# consuming exactly one growth draw per immature occupied plot.
+	# consuming exactly one growth draw per immature occupied plot.
 	var ids: Array = PLANT_DEFS.ALL_IDS + PLANT_DEFS.HYBRID_IDS
 	GameState.new_game()
 	GameState.rng_seed = 11
