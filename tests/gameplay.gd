@@ -320,6 +320,10 @@ func _test_save_recovery() -> void:
 	malformed = GameState.to_dict()
 	malformed.antenna = []
 	check(not schema.valid(malformed), "Reject invalid antenna data")
+	# A crash-interrupted temporary save must retain the observatory archive too.
+	GameState.unlock_research("first_lock", false)
+	GameState.unlock_research("species_resonance", false)
+	var temporary_research: Array = GameState.research_unlocked.duplicate()
 	var temporary := GameState.to_dict()
 	temporary.fragments = 73
 	var temporary_tick: int = GameState.tick
@@ -332,6 +336,10 @@ func _test_save_recovery() -> void:
 	check(SaveManager._write(SaveManager.SAVE_PATH, "{}"), "Simulate missing primary data")
 	check(SaveManager.load_game(), "Recover complete temporary save")
 	check(GameState.fragments == 73, "Temporary progress retained")
+	check(GameState.research_unlocked == temporary_research,
+		"Temporary recovery retains every committed observatory milestone in archive order")
+	check(SaveManager._read(SaveManager.SAVE_PATH).research_unlocked == temporary_research,
+		"Promoted temporary save keeps the exact validated research archive")
 	check(GameState.tick == temporary_tick, "Temporary recovery retains the exact garden turn")
 	check(GameState.current_signal() == temporary_signal and GameState.next_signal() == temporary_next_signal,
 		"Temporary recovery retains the deterministic current and next broadcasts")
@@ -484,6 +492,15 @@ func _test_research() -> void:
 	var bad := GameState.to_dict()
 	bad.research_unlocked.append("unknown")
 	check(not schema.valid(bad), "Unknown research ID rejected")
+	bad = GameState.to_dict()
+	bad.research_unlocked = ["first_lock", "first_lock"]
+	check(not schema.valid(bad), "Duplicate research milestones are rejected")
+	bad = GameState.to_dict()
+	bad.research_unlocked = ["first_lock", 7]
+	check(not schema.valid(bad), "Non-string research archive entries are rejected")
+	bad = GameState.to_dict()
+	bad.research_unlocked = {}
+	check(not schema.valid(bad), "Non-array research archive is rejected")
 	bad = GameState.to_dict()
 	bad.erase("research_unlocked")
 	check(not schema.valid(bad), "V2 requires research field")
