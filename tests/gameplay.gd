@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_signal_seed_reload_matrix()
 	_test_growth_probability_preview()
 	_test_species_affinities()
+	_test_species_affinity_axis_matrix()
 	_test_mixed_garden_tuning_strategies()
 	_test_proposed_tuning_preview()
 	_test_partial_and_clamped_tuning_preview()
@@ -680,6 +681,33 @@ func _test_research_backup_recovery() -> void:
 	check(locked_hint_visible, "Unrecovered research keeps its discovery hint")
 	check(locked_message_hidden, "Locked observatory log remains hidden after recovery")
 	journal.queue_free()
+
+
+func _test_species_affinity_axis_matrix() -> void:
+	# Every species must receive the same predictable penalty for a one-step
+	# mismatch on any one antenna axis, with the other two axes held at affinity.
+	var ids: Array = PLANT_DEFS.ALL_IDS + PLANT_DEFS.HYBRID_IDS
+	for plant_id in ids:
+		var preferred: Dictionary = PLANT_DEFS.preferred_signal(plant_id)
+		GameState.antenna = preferred.duplicate()
+		var perfect_chance := GameState.growth_chance_for(plant_id, 0.5)
+		check(is_equal_approx(perfect_chance, 0.85),
+			"Perfect three-axis affinity reaches the documented maximum: " + plant_id)
+		for axis in ["frequency", "amplitude", "phase"]:
+			for delta in [-1, 1]:
+				var candidate: Dictionary = preferred.duplicate()
+				var value: int = int(candidate[axis]) + delta
+				if value < 0 or value > GameState.ANTENNA_MAX:
+					continue
+				candidate[axis] = value
+				GameState.antenna = candidate
+				var chance := GameState.growth_chance_for(plant_id, 0.5)
+				var expected := 0.35 + 0.20 * 0.5 + 0.30 * (8.0 / 9.0)
+				check(is_equal_approx(chance, expected),
+					"One-step %s mismatch has the same bounded affinity cost: %s" % [axis, plant_id])
+				check(chance < perfect_chance and chance >= 0.35,
+					"Partial %s match remains viable and below perfect tuning: %s" % [axis, plant_id])
+		GameState.antenna = preferred.duplicate()
 
 
 func _test_mixed_garden_tuning_strategies() -> void:
