@@ -898,8 +898,9 @@ func _test_forecast_matrix_rng_isolation() -> void:
 					var broadcast_match := GameState.tuning_match_for(
 						GameState.signal_at_tick(signal_tick), proposed
 					)
-					for plant_index in range(ids.size()):
-						var plant_id: String = str(ids[plant_index])
+					var plant_id: String = ""
+				for plant_index in range(ids.size()):
+					plant_id = str(ids[plant_index])
 						var predicted := GameState.preview_growth_chance_at_tick(
 							plant_id, proposed, signal_tick
 						)
