@@ -699,6 +699,15 @@ func _test_partial_and_clamped_tuning_preview() -> void:
 	check(outside_dials == {"frequency": -8, "amplitude": 99, "phase": 3},
 		"Dial-bound clamping leaves the proposed settings untouched")
 
+	var extended_target := {"frequency": 2, "amplitude": 1, "phase": 3, "legacy_axis": 99}
+	var extended_match := GameState.tuning_match_for(extended_target, {})
+	check(is_equal_approx(extended_match, 1.0),
+		"Unknown target axes are ignored while omitted proposed axes use current antenna values")
+	check(extended_target.has("legacy_axis") and extended_target["legacy_axis"] == 99,
+		"Ignoring an unsupported target axis does not rewrite caller data")
+	check(is_zero_approx(GameState.tuning_match_for({"legacy_axis": 1}, {})),
+		"A target without physical antenna axes has no tuning match")
+
 
 func _test_signal_seed_reload_matrix() -> void:
 	# Exercise every possible cycle offset and a reload at a non-zero turn.
