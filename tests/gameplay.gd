@@ -353,6 +353,27 @@ func _test_save_recovery() -> void:
 		"Recovered temporary save is promoted out of the temporary path")
 	check(SaveManager.recovery_status == "Garden recovered from an earlier save.",
 		"Temporary recovery reports that the interrupted save was recovered")
+	# A syntactically valid primary with an invalid research archive must not hide a sound backup.
+	var expected_archive: Array = GameState.research_unlocked.duplicate()
+	GameState.fragments = 74
+	check(SaveManager.save_now(), "Persist research archive before testing semantic-corruption recovery")
+	GameState.fragments = 75
+	check(SaveManager.save_now(), "Rotate the research-bearing primary into the backup")
+	var invalid_archive: Dictionary = SaveManager._read(SaveManager.SAVE_PATH).duplicate(true)
+	invalid_archive.research_unlocked.append("unknown_milestone")
+	check(SaveManager._write(SaveManager.SAVE_PATH, JSON.stringify(invalid_archive)),
+		"Install a parseable primary with an invalid research milestone")
+	check(not schema.valid(SaveManager._read(SaveManager.SAVE_PATH)),
+		"Unknown research milestone makes the primary semantically invalid")
+	check(SaveManager.load_game(), "Fall back to the valid research-bearing backup")
+	check(GameState.fragments == 74, "Semantic-corruption recovery restores the last valid garden state")
+	check(GameState.research_unlocked == expected_archive,
+		"Semantic-corruption recovery preserves the exact earned observatory archive")
+	check(schema.valid(SaveManager._read(SaveManager.SAVE_PATH)),
+		"Recovered primary is rewritten as a valid save after archive recovery")
+	check(SaveManager.recovery_status == "Garden recovered from an earlier save.",
+		"Semantic-corruption recovery reports its backup source")
+
 	var future := GameState.to_dict()
 	future.version = 3
 	check(SaveManager._write(SaveManager.SAVE_PATH, JSON.stringify(future)), "Prepare newer version save")
