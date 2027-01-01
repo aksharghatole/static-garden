@@ -468,7 +468,8 @@ func _test_growth_rng_skips_empty_and_mature_plots() -> void:
 	GameState.advance_tick()
 	check((int(GameState.plots[0]["ticks"]) == 1) == expected_moss,
 		"First immature plot uses the first growth RNG draw")
-	check((int(GameState.plots[3]["ticks"]) == 0) == (not expected_lily),
+	check(int(GameState.plots[3]["stage"]) == (2 if expected_lily else 1)
+		and int(GameState.plots[3]["ticks"]) == (0 if expected_lily else 2),
 		"Second immature plot uses the second growth RNG draw")
 	check(GameState.rng.state == expected_rng_state,
 		"Empty and mature plots consume no growth RNG draws")
