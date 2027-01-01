@@ -22,6 +22,7 @@ func _ready() -> void:
 	_test_growth_probability_preview()
 	_test_species_affinities()
 	_test_mixed_species_live_growth_matches_forecasts()
+	_test_growth_rng_skips_empty_and_mature_plots()
 	_test_mixed_garden_tuning_strategies()
 	_test_proposed_tuning_preview()
 	_test_partial_and_clamped_tuning_preview()
@@ -445,6 +446,41 @@ func _test_mixed_species_live_growth_matches_forecasts() -> void:
 	check(GameState.rng.state == expected_rng_state,
 		"Mixed garden consumes exactly one growth draw per immature occupied plot")
 	check(GameState.tick == 4, "Mixed garden advances the shared broadcast exactly once")
+
+func _test_growth_rng_skips_empty_and_mature_plots() -> void:
+	# Only immature occupied plots draw from the persisted growth RNG.
+	GameState.new_game()
+	GameState.rng_seed = 23
+	GameState.tick = 2
+	GameState.antenna = {"frequency": 1, "amplitude": 2, "phase": 0}
+	GameState.unlock_plant("lily")
+	GameState.unlock_plant("orchid")
+	GameState.plots[0] = {"plant_id": "moss", "stage": 0, "ticks": 0}
+	GameState.plots[1] = {"plant_id": "fern", "stage": 2, "ticks": 1}
+	GameState.plots[3] = {"plant_id": "lily", "stage": 1, "ticks": 2}
+	GameState.plots[4] = {"plant_id": "orchid", "stage": 2, "ticks": 0}
+	GameState.rng.seed = 24680
+	var probe := RandomNumberGenerator.new()
+	probe.seed = 24680
+	var expected_moss := probe.randf() <= GameState.current_growth_chance("moss")
+	var expected_lily := probe.randf() <= GameState.current_growth_chance("lily")
+	var expected_rng_state := probe.state
+	GameState.advance_tick()
+	check((int(GameState.plots[0]["ticks"]) == 1) == expected_moss,
+		"First immature plot uses the first growth RNG draw")
+	check((int(GameState.plots[3]["ticks"]) == 0) == (not expected_lily),
+		"Second immature plot uses the second growth RNG draw")
+	check(GameState.rng.state == expected_rng_state,
+		"Empty and mature plots consume no growth RNG draws")
+	check(GameState.plots[1] == {"plant_id": "fern", "stage": 2, "ticks": 1},
+		"Mature plot remains unchanged during growth resolution")
+	check(GameState.plots[4] == {"plant_id": "orchid", "stage": 2, "ticks": 0},
+		"Second mature plot remains unchanged during growth resolution")
+	check(GameState.plots[2] == {"plant_id": "", "stage": 0, "ticks": 0}
+		and GameState.plots[5] == {"plant_id": "", "stage": 0, "ticks": 0},
+		"Empty plots remain empty during growth resolution")
+	check(GameState.tick == 3, "Mixed occupied and empty garden advances exactly one turn")
+
 
 func _test_research() -> void:
 	var schema := preload("res://data/SaveSchema.gd")
