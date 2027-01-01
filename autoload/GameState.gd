@@ -6,6 +6,7 @@ const PLOT_COUNT := 6
 const PLOT_COLUMNS := 3
 const HYBRID_CHANCE := 0.25
 const ANTENNA_MAX := 3
+const ANTENNA_AXES := ["frequency", "amplitude", "phase"]
 const TICKS_PER_STAGE := 3
 # A deliberate 12-turn broadcast gives the player more than one short dial pattern to learn.
 const SIGNAL_CYCLE := [
@@ -86,8 +87,14 @@ func tuning_match(target: Dictionary) -> float:
 func tuning_match_for(target: Dictionary, proposed: Dictionary) -> float:
 	var total := 0
 	var max_total := 0
-	for axis in target.keys():
-		var diff: int = abs(clampi(int(proposed.get(axis, antenna[axis])), 0, ANTENNA_MAX) - int(target[axis]))
+	# Only physical antenna controls contribute; ignore unknown keys in external previews.
+	for axis in ANTENNA_AXES:
+		if not target.has(axis):
+			continue
+		var current_value: int = int(antenna.get(axis, 0))
+		var proposed_value: int = clampi(int(proposed.get(axis, current_value)), 0, ANTENNA_MAX)
+		var target_value: int = int(target[axis])
+		var diff: int = abs(proposed_value - target_value)
 		max_total += ANTENNA_MAX
 		total += max(0, ANTENNA_MAX - diff)
 	if max_total == 0:
