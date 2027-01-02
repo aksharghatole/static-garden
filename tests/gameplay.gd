@@ -965,8 +965,16 @@ func _test_signal_panel_forecast_display() -> void:
 		if plant_id == "" or int(plot["stage"]) >= 2:
 			continue
 		var expected_plot_chance := int(round(GameState.current_growth_chance(plant_id) * 100.0))
-		check(displayed.contains("P%d %s %d%%" % [index + 1, PLANT_DEFS.display_name(plant_id), expected_plot_chance]),
-			"Per-plot forecast matches actual growth rules for plot %d" % (index + 1))
+		var expected_signal_match := int(round(GameState.signal_match_strength() * 100.0))
+		var expected_affinity_match := int(round(GameState.tuning_match(PLANT_DEFS.preferred_signal(plant_id)) * 100.0))
+		var expected_keep := int(round(GameState.preview_growth_chance_at_tick(plant_id, GameState.antenna, GameState.tick + 1) * 100.0))
+		var expected_retune := int(round(GameState.preview_growth_chance_at_tick(plant_id, next_signal, GameState.tick + 1) * 100.0))
+		var expected_line := "P%d %s %d%% (signal %d%% · species %d%%) · next %d/%d%%" % [
+			index + 1, PLANT_DEFS.display_name(plant_id), expected_plot_chance,
+			expected_signal_match, expected_affinity_match, expected_keep, expected_retune
+		]
+		check(displayed.contains(expected_line),
+			"Per-plot current and next-tick keep/retune forecasts match gameplay for plot %d" % (index + 1))
 	check(not displayed.contains("P3 ") and not displayed.contains("P6 "),
 		"Empty and mature plots are excluded from growth forecasts")
 	check(displayed.contains("Plot growth: " + _format_forecast_range(current_values)),
