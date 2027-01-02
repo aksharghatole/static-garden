@@ -32,14 +32,17 @@ func refresh() -> void:
 			mature_count += 1
 			continue
 		var current_chance := int(round(GameState.current_growth_chance(plant_id) * 100.0))
+		var next_keep_chance := int(round(GameState.preview_growth_chance_at_tick(plant_id, GameState.antenna, GameState.tick + 1) * 100.0))
+		var next_retune_chance := int(round(GameState.preview_growth_chance_at_tick(plant_id, next, GameState.tick + 1) * 100.0))
 		var signal_match := int(round(GameState.signal_match_strength() * 100.0))
 		var affinity_match := int(round(GameState.tuning_match(PLANT_DEFS.preferred_signal(plant_id)) * 100.0))
 		chances.append(current_chance)
 		proposed_chances.append(int(round(GameState.preview_growth_chance(plant_id, t) * 100.0)))
 		next_current_chances.append(int(round(GameState.preview_growth_chance_at_tick(plant_id, GameState.antenna, GameState.tick + 1) * 100.0)))
 		next_chances.append(int(round(GameState.preview_growth_chance_at_tick(plant_id, next, GameState.tick + 1) * 100.0)))
-		plot_forecasts.append("P%d %s %d%% (signal %d%% · species %d%%)" % [
-			index + 1, PLANT_DEFS.display_name(plant_id), current_chance, signal_match, affinity_match
+		plot_forecasts.append("P%d %s %d%% (signal %d%% · species %d%%) · next %d/%d%%" % [
+			index + 1, PLANT_DEFS.display_name(plant_id), current_chance, signal_match, affinity_match,
+			next_keep_chance, next_retune_chance
 		])
 	if chances.is_empty():
 		if mature_count > 0 and empty_count > 0:
