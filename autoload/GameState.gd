@@ -93,7 +93,8 @@ func tuning_match_for(target: Dictionary, proposed: Dictionary) -> float:
 			continue
 		var current_value: int = int(antenna.get(axis, 0))
 		var proposed_value: int = clampi(int(proposed.get(axis, current_value)), 0, ANTENNA_MAX)
-		var target_value: int = int(target[axis])
+		# Treat externally supplied targets like physical dial values too.
+		var target_value: int = clampi(int(target[axis]), 0, ANTENNA_MAX)
 		var diff: int = abs(proposed_value - target_value)
 		max_total += ANTENNA_MAX
 		total += max(0, ANTENNA_MAX - diff)

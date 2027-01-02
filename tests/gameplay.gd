@@ -708,6 +708,11 @@ func _test_partial_and_clamped_tuning_preview() -> void:
 	check(is_zero_approx(GameState.tuning_match_for({"legacy_axis": 1}, {})),
 		"A target without physical antenna axes has no tuning match")
 
+	var low_outlier_match := GameState.tuning_match_for({"frequency": -99}, {"frequency": 0})
+	var high_outlier_match := GameState.tuning_match_for({"frequency": 99}, {"frequency": 3})
+	check(is_equal_approx(low_outlier_match, 1.0) and is_equal_approx(high_outlier_match, 1.0),
+		"Out-of-range external targets clamp to the nearest physical dial value")
+
 
 func _test_signal_seed_reload_matrix() -> void:
 	# Exercise every possible cycle offset and a reload at a non-zero turn.
